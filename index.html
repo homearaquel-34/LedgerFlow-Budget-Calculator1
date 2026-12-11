@@ -1,0 +1,2576 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LedgerFlow — Personal &amp; Small Business Budget Calculator</title>
+    <meta
+      name="description"
+      content="Interactive personal and small business budget calculator with multi-source income conversion, what-if spending sliders, 50/30/20 and zero-based modes, SVG cash-flow charts, and CSV/PDF export."
+    />
+    <meta property="og:title" content="LedgerFlow — Personal &amp; Small Business Budget Calculator" />
+    <meta
+      property="og:description"
+      content="Track income, categorize expenses, test what-if spending scenarios, and immediately see your net cash flow and safe-to-spend allowance."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Fonts: Plus Jakarta Sans (Display & UI) + JetBrains Mono (Tabular Numerals) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS via CDN (zero build steps required) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+            colors: {
+              canvas: '#F8FAFC',
+              ink: '#0F172A',
+              brand: {
+                DEFAULT: '#1D4ED8',
+                hover: '#1E40AF',
+              },
+              emeraldBrand: '#059669',
+              amberBrand: '#D97706',
+              crimsonBrand: '#DC2626',
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      :root {
+        --bg-canvas: #F8FAFC;
+        --bg-card: #FFFFFF;
+        --ink-primary: #0F172A;
+        --ink-secondary: #475569;
+        --border-subtle: #E2E8F0;
+        --accent-blue: #1D4ED8;
+        --accent-emerald: #059669;
+        --accent-amber: #D97706;
+        --accent-crimson: #DC2626;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background-color: var(--bg-canvas);
+        color: var(--ink-primary);
+      }
+
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background-color: var(--bg-canvas);
+        color: var(--ink-primary);
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .num {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .headline-balance {
+        text-wrap: balance;
+      }
+
+      /* Accessible, high-precision range sliders for What-If simulation */
+      input[type='range'].whatif-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 9999px;
+        background: #E2E8F0;
+        outline: none;
+        cursor: pointer;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      input[type='range'].whatif-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #FFFFFF;
+        border: 2.5px solid var(--slider-accent, #1D4ED8);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+        cursor: pointer;
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms ease;
+      }
+
+      input[type='range'].whatif-slider::-webkit-slider-thumb:hover {
+        transform: scale(1.12);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.24);
+      }
+
+      input[type='range'].whatif-slider:focus-visible::-webkit-slider-thumb {
+        box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.24);
+      }
+
+      input[type='range'].whatif-slider::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #FFFFFF;
+        border: 2.5px solid var(--slider-accent, #1D4ED8);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+        cursor: pointer;
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      input[type='range'].whatif-slider:focus-visible {
+        outline: 2px solid #1D4ED8;
+        outline-offset: 4px;
+      }
+
+      /* Remove native number spinner clutter while keeping keyboard arrows functional */
+      input[type='number']::-webkit-inner-spin-button,
+      input[type='number']::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type='number'] {
+        -moz-appearance: textfield;
+      }
+
+      /* Smooth donut hover highlight */
+      .donut-segment {
+        transition: opacity 150ms ease, stroke-width 150ms cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+      }
+
+      /* Reduced motion respect */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+
+      /* Clean Print / Save PDF Report Stylesheet */
+      .print-only {
+        display: none;
+      }
+
+      @media print {
+        @page {
+          margin: 14mm;
+          size: auto;
+        }
+        html,
+        body {
+          background: #FFFFFF !important;
+          color: #0F172A !important;
+          font-size: 11pt;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .print-only {
+          display: block !important;
+        }
+        .print-card {
+          border: 1px solid #CBD5E1 !important;
+          box-shadow: none !important;
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        main {
+          padding: 0 !important;
+          max-width: 100% !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen bg-[#F8FAFC] text-[#0F172A] selection:bg-blue-100 selection:text-blue-900">
+    <!-- =======================================================================
+         TOP NAVIGATION BAR (Strict 3-Zone Contract: Brand · 4 Links · 1 Primary CTA)
+    ======================================================================== -->
+    <header class="no-print bg-white border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <!-- Zone 1: Single-line Brand Wordmark -->
+        <a
+          href="#overview"
+          class="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700 rounded"
+        >
+          LedgerFlow
+        </a>
+
+        <!-- Zone 2: Clean Single-Line Navigation Links -->
+        <nav aria-label="Primary sections" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a
+            href="#overview"
+            class="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            Overview
+          </a>
+          <a
+            href="#income"
+            class="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            Income
+          </a>
+          <a
+            href="#expenses"
+            class="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            Expenses
+          </a>
+          <a
+            href="#projections"
+            class="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            Projections
+          </a>
+        </nav>
+
+        <!-- Zone 3: Single Primary Action -->
+        <div class="flex items-center shrink-0">
+          <button
+            id="btn-export-csv"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 min-h-[40px]"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+            </svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         MAIN WORKSPACE CONTAINER
+    ======================================================================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <!-- Print-Only Executive Report Header -->
+      <section class="print-only border-b border-slate-300 pb-4 mb-6">
+        <div class="flex items-baseline justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">LedgerFlow Budget Summary Report</h1>
+            <p id="print-meta" class="text-sm text-slate-600 mt-1"></p>
+          </div>
+          <p id="print-date" class="num text-xs text-slate-500"></p>
+        </div>
+      </section>
+
+      <!-- Workspace Title & Global Controls Toolbar -->
+      <section id="overview" aria-labelledby="page-title" class="space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="space-y-1 max-w-2xl">
+            <h1 id="page-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 headline-balance">
+              Personal &amp; Small Business Budget Calculator
+            </h1>
+            <p class="text-sm sm:text-base text-slate-600">
+              Track multi-source income, adjust real-time what-if spending sliders, and inspect your net cash flow.
+            </p>
+          </div>
+
+          <!-- Utility Actions (Print, Load Sample, Clear All) -->
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button
+              id="btn-print-pdf"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-2 focus-visible:outline-blue-700"
+            >
+              <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
+              </svg>
+              <span>Print / PDF</span>
+            </button>
+            <button
+              id="btn-load-sample"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-2 focus-visible:outline-blue-700"
+            >
+              <span>Load Sample Data</span>
+            </button>
+            <button
+              id="btn-clear-trigger"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-red-700 bg-white border border-slate-200 hover:bg-red-50 hover:border-red-200 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-2 focus-visible:outline-red-600"
+            >
+              <span>Clear All</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Non-Blocking Confirmation Bar for Clear All (never uses window.confirm) -->
+        <div
+          id="clear-confirm-bar"
+          role="alert"
+          class="no-print hidden bg-red-50 border border-red-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <p class="text-sm font-medium text-red-900">
+            Clear all income streams and expense items? You can reload sample data anytime.
+          </p>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="btn-clear-cancel"
+              type="button"
+              class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg whitespace-nowrap shrink-0 min-h-[38px]"
+            >
+              Cancel
+            </button>
+            <button
+              id="btn-clear-confirm"
+              type="button"
+              class="px-3.5 py-2 text-xs font-semibold text-white bg-[#DC2626] hover:bg-red-700 rounded-lg whitespace-nowrap shrink-0 min-h-[38px]"
+            >
+              Confirm Clear All
+            </button>
+          </div>
+        </div>
+
+        <!-- Feedback Toast Banner (subtle, screen-reader friendly) -->
+        <div
+          id="toast-banner"
+          role="status"
+          aria-live="polite"
+          class="no-print hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl flex items-center justify-between gap-4"
+        >
+          <span id="toast-message"></span>
+          <button
+            id="btn-toast-dismiss"
+            type="button"
+            class="text-xs text-slate-300 hover:text-white underline whitespace-nowrap shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+
+        <!-- Global Workspace Controls Card: View Period, Mode Preset, Currency -->
+        <div class="no-print bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+            <!-- View Period Switcher -->
+            <div class="lg:col-span-5 space-y-1.5">
+              <span class="block text-xs font-semibold text-slate-600">View Period</span>
+              <div
+                id="period-switcher"
+                role="group"
+                aria-label="Global view period"
+                class="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg"
+              >
+                <button
+                  type="button"
+                  data-period="weekly"
+                  aria-pressed="false"
+                  class="period-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px]"
+                >
+                  Weekly
+                </button>
+                <button
+                  type="button"
+                  data-period="biweekly"
+                  aria-pressed="false"
+                  class="period-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px]"
+                >
+                  Bi-Weekly
+                </button>
+                <button
+                  type="button"
+                  data-period="monthly"
+                  aria-pressed="true"
+                  class="period-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px]"
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  data-period="annual"
+                  aria-pressed="false"
+                  class="period-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px]"
+                >
+                  Annual
+                </button>
+              </div>
+            </div>
+
+            <!-- Budgeting Mode Presets -->
+            <div class="lg:col-span-5 space-y-1.5">
+              <span class="block text-xs font-semibold text-slate-600">Budgeting Mode</span>
+              <div
+                id="mode-switcher"
+                role="group"
+                aria-label="Budgeting mode preset"
+                class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg"
+              >
+                <button
+                  type="button"
+                  data-mode="standard"
+                  aria-pressed="true"
+                  class="mode-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px]"
+                >
+                  Cash-Flow
+                </button>
+                <button
+                  type="button"
+                  data-mode="rule503020"
+                  aria-pressed="false"
+                  class="mode-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px]"
+                >
+                  50/30/20 Rule
+                </button>
+                <button
+                  type="button"
+                  data-mode="zerobased"
+                  aria-pressed="false"
+                  class="mode-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px]"
+                >
+                  Zero-Based
+                </button>
+              </div>
+            </div>
+
+            <!-- Currency Selector -->
+            <div class="lg:col-span-2 space-y-1.5">
+              <label for="currency-select" class="block text-xs font-semibold text-slate-600">Currency</label>
+              <select
+                id="currency-select"
+                class="w-full h-[46px] px-3 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
+              ></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             TOP KPI SUMMARY ROW (4 Full-Width Metric Cards)
+        ==================================================================== -->
+        <div
+          aria-label="Key financial metrics"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        >
+          <!-- KPI 1: Total Income -->
+          <div class="print-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
+              <span>Total Income</span>
+              <span id="kpi-period-label-1" class="text-slate-400">Monthly</span>
+            </div>
+            <div id="kpi-income" class="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 truncate">
+              ₱0.00
+            </div>
+            <p id="kpi-income-sub" class="text-xs text-slate-500 num truncate">0 active streams</p>
+          </div>
+
+          <!-- KPI 2: Total Expenses -->
+          <div class="print-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
+              <span>Total Expenses</span>
+              <span id="kpi-expenses-pct" class="num text-slate-500">0.0% of income</span>
+            </div>
+            <div id="kpi-expenses" class="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 truncate">
+              ₱0.00
+            </div>
+            <p id="kpi-expenses-sub" class="text-xs text-slate-500 num truncate">Needs + Wants</p>
+          </div>
+
+          <!-- KPI 3: Net Remaining Cash Flow -->
+          <div id="kpi-net-card" class="print-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
+              <span>Net Cash Flow</span>
+              <span id="kpi-net-status" class="font-semibold text-emerald-700">Surplus</span>
+            </div>
+            <div id="kpi-net" class="num text-2xl sm:text-[26px] font-bold tracking-tight text-[#059669] truncate">
+              ₱0.00
+            </div>
+            <p id="kpi-net-sub" class="text-xs text-slate-500 num truncate">After expenses &amp; savings</p>
+          </div>
+
+          <!-- KPI 4: Savings Rate -->
+          <div class="print-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
+              <span>Savings Rate</span>
+              <span id="kpi-savings-target-note" class="text-slate-400">Target 20%</span>
+            </div>
+            <div id="kpi-savings-rate" class="num text-2xl sm:text-[26px] font-bold tracking-tight text-[#059669] truncate">
+              0.0%
+            </div>
+            <p id="kpi-savings-sub" class="text-xs text-slate-500 num truncate">₱0.00 dedicated savings</p>
+          </div>
+        </div>
+
+        <!-- Actionable Financial Health Alert / Projection Strip -->
+        <div
+          id="health-banner"
+          role="status"
+          aria-live="polite"
+          class="print-card rounded-xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+        ></div>
+      </section>
+
+      <!-- =====================================================================
+           ACTIVE BUDGETING MODE PANEL + VISUALIZATION DASHBOARD
+      ====================================================================== -->
+      <section aria-label="Budgeting insights and charts" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left 7 cols: Smart Mode Panel + Cash-Flow Comparison Bar -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+          <!-- Mode-Specific Guidance Panel (Cash-Flow / 50-30-20 / Zero-Based) -->
+          <div id="mode-panel" class="print-card bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5"></div>
+
+          <!-- Cash-Flow Comparison Bar Chart -->
+          <div class="print-card bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 flex-1">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Cash-Flow Allocation Comparison</h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  Income measured against Fixed Needs, Variable Wants, and Savings &amp; Investments
+                </p>
+              </div>
+              <span id="bar-chart-period" class="text-xs font-medium text-slate-500">Monthly view</span>
+            </div>
+            <div id="cashflow-bar-container" class="space-y-4"></div>
+          </div>
+        </div>
+
+        <!-- Right 5 cols: Interactive SVG Spending Breakdown Donut Chart -->
+        <div class="lg:col-span-5 print-card bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="flex items-baseline justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Spending Breakdown</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Hover or select a segment to inspect category totals</p>
+            </div>
+            <span id="donut-period-label" class="text-xs font-medium text-slate-500">Monthly</span>
+          </div>
+
+          <div class="flex flex-col items-center justify-center py-2">
+            <div class="relative w-56 h-56 sm:w-60 sm:h-60">
+              <svg
+                id="donut-svg"
+                viewBox="0 0 220 220"
+                class="w-full h-full -rotate-90"
+                role="img"
+                aria-label="Spending breakdown donut chart"
+              ></svg>
+              <!-- Center Readout -->
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6">
+                <span id="donut-center-label" class="text-xs font-medium text-slate-500">Total Allocated</span>
+                <span id="donut-center-value" class="num text-lg sm:text-xl font-bold text-slate-900 mt-0.5">₱0.00</span>
+                <span id="donut-center-pct" class="num text-xs font-medium text-slate-500 mt-0.5">0.0% of income</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean Tabular Legend (no pill capsules) -->
+          <div id="donut-legend" class="divide-y divide-slate-100 border-t border-slate-100 pt-2"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           MULTI-SOURCE INCOME & PAY-FREQUENCY CONVERTER
+      ====================================================================== -->
+      <section id="income" aria-labelledby="income-heading" class="print-card bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 id="income-heading" class="text-lg font-bold text-slate-900">Income Streams</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Enter each income source in its native pay cycle; totals convert automatically to your active view period.
+            </p>
+          </div>
+          <div class="text-left sm:text-right shrink-0">
+            <span class="block text-xs text-slate-500">Converted Total</span>
+            <span id="income-section-total" class="num text-lg font-bold text-slate-900">₱0.00</span>
+          </div>
+        </div>
+
+        <!-- Income Rows List -->
+        <div id="income-list" class="divide-y divide-slate-100"></div>
+
+        <!-- Quick Add Income Form -->
+        <form id="add-income-form" class="no-print pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5 space-y-1">
+            <label for="new-income-name" class="block text-xs font-semibold text-slate-600">New Income Source</label>
+            <input
+              id="new-income-name"
+              type="text"
+              placeholder="e.g., Primary Salary, Shop Revenue, Consulting"
+              maxlength="60"
+              required
+              class="w-full h-11 px-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white"
+            />
+          </div>
+          <div class="sm:col-span-3 space-y-1">
+            <label for="new-income-amount" class="block text-xs font-semibold text-slate-600">Amount</label>
+            <input
+              id="new-income-amount"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="0.00"
+              required
+              class="num w-full h-11 px-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white"
+            />
+          </div>
+          <div class="sm:col-span-2 space-y-1">
+            <label for="new-income-freq" class="block text-xs font-semibold text-slate-600">Pay Frequency</label>
+            <select
+              id="new-income-freq"
+              class="w-full h-11 px-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white"
+            >
+              <option value="monthly">Monthly</option>
+              <option value="biweekly">Bi-Weekly</option>
+              <option value="weekly">Weekly</option>
+              <option value="annual">Annual</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <button
+              type="submit"
+              class="w-full h-11 px-4 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              Add Income
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- =====================================================================
+           CATEGORIZED EXPENSE & SAVINGS MANAGER (WITH WHAT-IF SLIDERS)
+      ====================================================================== -->
+      <section id="expenses" aria-labelledby="expenses-heading" class="space-y-5">
+        <!-- Section Header + Filter + What-If Controls -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h2 id="expenses-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+              Expenses &amp; Savings Planner
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Drag any What-If slider to simulate cutting or increasing an item in real time without losing your baseline.
+            </p>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-2.5">
+            <!-- Live Search Filter -->
+            <div class="relative flex-1 sm:flex-none sm:w-56">
+              <label for="expense-search" class="sr-only">Filter expense items</label>
+              <input
+                id="expense-search"
+                type="search"
+                placeholder="Filter items..."
+                class="w-full h-10 pl-9 pr-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+              />
+              <svg
+                class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+              </svg>
+            </div>
+
+            <!-- Reset / Commit What-If Scenario Buttons (shown dynamically when scenario differs from baseline) -->
+            <div id="whatif-controls" class="hidden flex items-center gap-2">
+              <button
+                id="btn-reset-whatif"
+                type="button"
+                class="h-10 px-3 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                Reset What-If
+              </button>
+              <button
+                id="btn-lock-whatif"
+                type="button"
+                class="h-10 px-3 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                Save as Baseline
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Add Expense / Savings Row -->
+        <form
+          id="add-expense-form"
+          class="no-print bg-white border border-slate-200 rounded-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+        >
+          <div class="sm:col-span-5 space-y-1">
+            <label for="new-expense-name" class="block text-xs font-semibold text-slate-600">Add Expense or Savings Item</label>
+            <input
+              id="new-expense-name"
+              type="text"
+              placeholder="e.g., Internet Fiber, Software Tools, Emergency Fund"
+              maxlength="60"
+              required
+              class="w-full h-11 px-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white"
+            />
+          </div>
+          <div class="sm:col-span-3 space-y-1">
+            <label for="new-expense-category" class="block text-xs font-semibold text-slate-600">Category Pillar</label>
+            <select
+              id="new-expense-category"
+              class="w-full h-11 px-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white"
+            >
+              <option value="needs">Fixed Needs</option>
+              <option value="wants">Variable Wants</option>
+              <option value="savings">Savings &amp; Investments</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 space-y-1">
+            <label id="new-expense-amount-label" for="new-expense-amount" class="block text-xs font-semibold text-slate-600">
+              Monthly Amount
+            </label>
+            <input
+              id="new-expense-amount"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="0.00"
+              required
+              class="num w-full h-11 px-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <button
+              type="submit"
+              class="w-full h-11 px-4 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              Add Item
+            </button>
+          </div>
+        </form>
+
+        <!-- Three Category Pillars (Rendered Dynamically) -->
+        <div id="expense-pillars" class="space-y-5"></div>
+      </section>
+
+      <!-- =====================================================================
+           12-MONTH SAVINGS & CASH-FLOW PROJECTIONS
+      ====================================================================== -->
+      <section id="projections" aria-labelledby="projections-heading" class="print-card bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <h2 id="projections-heading" class="text-lg font-bold text-slate-900">12-Month Outlook &amp; Safe-to-Spend</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Forward projections based on your current income, spending sliders, and savings contributions.
+            </p>
+          </div>
+          <span id="projections-whatif-note" class="text-xs font-medium text-slate-500"></span>
+        </div>
+
+        <div id="projections-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+      </section>
+
+      <!-- Print-Only Complete Tabular Ledger for Clean PDF Archive -->
+      <section class="print-only space-y-4">
+        <h2 class="text-base font-bold text-slate-900 border-b border-slate-300 pb-1">Complete Line-Item Ledger</h2>
+        <div id="print-ledger-table"></div>
+      </section>
+    </main>
+
+    <!-- Quiet Functional Footer -->
+    <footer class="no-print border-t border-slate-200 bg-white mt-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <p>LedgerFlow · All budget entries are auto-saved locally in your browser.</p>
+        <div class="flex items-center gap-4">
+          <a href="#overview" class="hover:text-slate-900 transition-colors">Back to top</a>
+          <span aria-hidden="true">·</span>
+          <button id="btn-footer-csv" type="button" class="hover:text-slate-900 transition-colors">Download CSV</button>
+          <span aria-hidden="true">·</span>
+          <button id="btn-footer-print" type="button" class="hover:text-slate-900 transition-colors">Print Summary</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- =======================================================================
+         VANILLA JAVASCRIPT APPLICATION LOGIC (Zero Build Steps Required)
+    ======================================================================== -->
+    <script>
+      (function () {
+        'use strict';
+
+        /* =====================================================================
+           CUSTOMIZATION: STORAGE KEY, CURRENCIES, CATEGORIES & SAMPLE DATA
+           Edit the objects below to add currencies, rename category pillars,
+           or customize starter sample budgets.
+        ====================================================================== */
+        const STORAGE_KEY = 'ledgerflow_budget_state_v1';
+
+        // Customize supported currencies and locale formatting here
+        const CURRENCIES = {
+          PHP: { code: 'PHP', symbol: '₱', label: '₱ PHP', locale: 'en-PH', decimals: 2, sampleScale: 1 },
+          USD: { code: 'USD', symbol: '$', label: '$ USD', locale: 'en-US', decimals: 2, sampleScale: 0.06 },
+          EUR: { code: 'EUR', symbol: '€', label: '€ EUR', locale: 'de-DE', decimals: 2, sampleScale: 0.055 },
+          GBP: { code: 'GBP', symbol: '£', label: '£ GBP', locale: 'en-GB', decimals: 2, sampleScale: 0.048 },
+          JPY: { code: 'JPY', symbol: '¥', label: '¥ JPY', locale: 'ja-JP', decimals: 0, sampleScale: 6.5 },
+        };
+
+        // Period conversion multipliers relative to 1 Month
+        const PERIODS = {
+          weekly: { key: 'weekly', label: 'Weekly', shortLabel: 'wk', fromMonthly: 12 / 52, toMonthly: 52 / 12 },
+          biweekly: { key: 'biweekly', label: 'Bi-Weekly', shortLabel: '2 wks', fromMonthly: 12 / 26, toMonthly: 26 / 12 },
+          monthly: { key: 'monthly', label: 'Monthly', shortLabel: 'mo', fromMonthly: 1, toMonthly: 1 },
+          annual: { key: 'annual', label: 'Annual', shortLabel: 'yr', fromMonthly: 12, toMonthly: 1 / 12 },
+        };
+
+        // Customize default category pillars, descriptions, 50/30/20 targets, and chart colors here
+        const CATEGORIES = {
+          needs: {
+            key: 'needs',
+            name: 'Fixed Needs',
+            description: 'Essential housing, utilities, groceries, loan obligations, and insurance.',
+            color: '#1D4ED8',
+            targetPct: 50,
+            sliderAccent: '#1D4ED8',
+          },
+          wants: {
+            key: 'wants',
+            name: 'Variable Wants',
+            description: 'Flexible lifestyle spending such as dining out, shopping, and subscriptions.',
+            color: '#D97706',
+            targetPct: 30,
+            sliderAccent: '#D97706',
+          },
+          savings: {
+            key: 'savings',
+            name: 'Savings & Investments',
+            description: 'Emergency fund, sinking funds, retirement, and business reserve capital.',
+            color: '#059669',
+            targetPct: 20,
+            sliderAccent: '#059669',
+          },
+        };
+
+        const CATEGORY_ORDER = ['needs', 'wants', 'savings'];
+
+        // Realistic starter sample data (canonical values in PHP monthly equivalent, scaled cleanly by currency)
+        function createSampleState(currencyCode) {
+          const cur = CURRENCIES[currencyCode] || CURRENCIES.PHP;
+          const s = cur.sampleScale;
+          const roundNice = (n) => {
+            const raw = n * s;
+            if (cur.decimals === 0) return Math.round(raw / 500) * 500;
+            if (raw >= 1000) return Math.round(raw / 50) * 50;
+            return Math.round(raw / 5) * 5;
+          };
+
+          const incomes = [
+            { id: uid(), name: 'Primary Salary', amount: roundNice(58000), frequency: 'monthly' },
+            { id: uid(), name: 'Online Shop / Freelance Revenue', amount: roundNice(5500), frequency: 'weekly' },
+          ];
+
+          const rawExpenses = [
+            // Fixed Needs
+            { name: 'Rent / Mortgage', category: 'needs', monthly: roundNice(18000) },
+            { name: 'Groceries & Household', category: 'needs', monthly: roundNice(10500) },
+            { name: 'Utilities (Electric, Water, Fiber)', category: 'needs', monthly: roundNice(5200) },
+            { name: 'Health & Business Insurance', category: 'needs', monthly: roundNice(3200) },
+            { name: 'Loan / Equipment Payment', category: 'needs', monthly: roundNice(4000) },
+            // Variable Wants
+            { name: 'Dining Out & Coffee', category: 'wants', monthly: roundNice(6500) },
+            { name: 'Entertainment & Leisure', category: 'wants', monthly: roundNice(3500) },
+            { name: 'Shopping & Personal Care', category: 'wants', monthly: roundNice(4500) },
+            { name: 'Software & Media Subscriptions', category: 'wants', monthly: roundNice(2100) },
+            // Savings & Investments
+            { name: 'Emergency Fund', category: 'savings', monthly: roundNice(8500) },
+            { name: 'Index & Dividend Investments', category: 'savings', monthly: roundNice(6500) },
+            { name: 'Tax & Equipment Sinking Fund', category: 'savings', monthly: roundNice(3500) },
+          ];
+
+          const expenses = rawExpenses.map((item) => ({
+            id: uid(),
+            name: item.name,
+            category: item.category,
+            monthly: item.monthly,
+            baseMonthly: item.monthly,
+          }));
+
+          return {
+            currency: cur.code,
+            viewPeriod: 'monthly',
+            budgetMode: 'standard',
+            incomes,
+            expenses,
+          };
+        }
+
+        /* =====================================================================
+           STATE & UTILITIES
+        ====================================================================== */
+        let state = loadState();
+        let searchQuery = '';
+        let hoveredSegment = null;
+        let toastTimer = null;
+
+        function uid() {
+          return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        }
+
+        function loadState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (
+                parsed &&
+                CURRENCIES[parsed.currency] &&
+                PERIODS[parsed.viewPeriod] &&
+                Array.isArray(parsed.incomes) &&
+                Array.isArray(parsed.expenses)
+              ) {
+                parsed.expenses = parsed.expenses.map((e) => ({
+                  id: String(e.id || uid()),
+                  name: String(e.name || 'Untitled Item'),
+                  category: CATEGORIES[e.category] ? e.category : 'needs',
+                  monthly: Math.max(0, Number(e.monthly) || 0),
+                  baseMonthly: Math.max(0, Number(e.baseMonthly ?? e.monthly) || 0),
+                }));
+                parsed.incomes = parsed.incomes.map((i) => ({
+                  id: String(i.id || uid()),
+                  name: String(i.name || 'Income Stream'),
+                  amount: Math.max(0, Number(i.amount) || 0),
+                  frequency: PERIODS[i.frequency] ? i.frequency : 'monthly',
+                }));
+                if (!['standard', 'rule503020', 'zerobased'].includes(parsed.budgetMode)) {
+                  parsed.budgetMode = 'standard';
+                }
+                return parsed;
+              }
+            }
+          } catch (_) {
+            // Fall through to sample data if storage is unavailable or corrupted
+          }
+          const initial = createSampleState('PHP');
+          saveState(initial);
+          return initial;
+        }
+
+        function saveState(nextState = state) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+          } catch (_) {
+            // Ignore quota/private-mode storage errors silently
+          }
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function formatMoney(value, currencyCode = state.currency) {
+          const cur = CURRENCIES[currencyCode] || CURRENCIES.PHP;
+          const safe = Number.isFinite(value) ? value : 0;
+          const sign = safe < 0 ? '-' : '';
+          const absVal = Math.abs(safe);
+          const formatted = new Intl.NumberFormat(cur.locale, {
+            minimumFractionDigits: cur.decimals,
+            maximumFractionDigits: cur.decimals,
+          }).format(absVal);
+          return `${sign}${cur.symbol}${formatted}`;
+        }
+
+        function formatInputNumber(value) {
+          const cur = CURRENCIES[state.currency] || CURRENCIES.PHP;
+          if (!Number.isFinite(value)) return '0';
+          return cur.decimals === 0 ? String(Math.round(value)) : String(Math.round(value * 100) / 100);
+        }
+
+        function formatPct(value) {
+          if (!Number.isFinite(value)) return '0.0%';
+          return `${value.toFixed(1)}%`;
+        }
+
+        function toViewAmount(monthlyAmount, periodKey = state.viewPeriod) {
+          const p = PERIODS[periodKey] || PERIODS.monthly;
+          return monthlyAmount * p.fromMonthly;
+        }
+
+        function fromViewAmount(viewAmount, periodKey = state.viewPeriod) {
+          const p = PERIODS[periodKey] || PERIODS.monthly;
+          return viewAmount * p.toMonthly;
+        }
+
+        function incomeToMonthly(inc) {
+          const p = PERIODS[inc.frequency] || PERIODS.monthly;
+          return (Number(inc.amount) || 0) * p.toMonthly;
+        }
+
+        /* =====================================================================
+           CORE FINANCIAL CALCULATIONS
+        ====================================================================== */
+        function computeMetrics() {
+          const totalIncomeMonthly = state.incomes.reduce((acc, inc) => acc + incomeToMonthly(inc), 0);
+
+          const totalsMonthly = { needs: 0, wants: 0, savings: 0 };
+          const baseTotalsMonthly = { needs: 0, wants: 0, savings: 0 };
+
+          for (const exp of state.expenses) {
+            const cat = CATEGORIES[exp.category] ? exp.category : 'needs';
+            totalsMonthly[cat] += Math.max(0, Number(exp.monthly) || 0);
+            baseTotalsMonthly[cat] += Math.max(0, Number(exp.baseMonthly) || 0);
+          }
+
+          const totalExpensesMonthly = totalsMonthly.needs + totalsMonthly.wants;
+          const totalAllocatedMonthly = totalExpensesMonthly + totalsMonthly.savings;
+          const netCashFlowMonthly = totalIncomeMonthly - totalAllocatedMonthly;
+          const baseAllocatedMonthly =
+            baseTotalsMonthly.needs + baseTotalsMonthly.wants + baseTotalsMonthly.savings;
+          const whatIfDeltaMonthly = totalAllocatedMonthly - baseAllocatedMonthly;
+          const hasWhatIfChanges = state.expenses.some(
+            (e) => Math.abs((Number(e.monthly) || 0) - (Number(e.baseMonthly) || 0)) > 0.01
+          );
+
+          const pctOfIncome = (amt) => (totalIncomeMonthly > 0 ? (amt / totalIncomeMonthly) * 100 : 0);
+
+          const needsPct = pctOfIncome(totalsMonthly.needs);
+          const wantsPct = pctOfIncome(totalsMonthly.wants);
+          const savingsPct = pctOfIncome(totalsMonthly.savings);
+          const expensesPct = pctOfIncome(totalExpensesMonthly);
+          const allocatedPct = pctOfIncome(totalAllocatedMonthly);
+
+          // Safe-to-Spend allowance based on remaining unallocated surplus
+          const dailySafeToSpend = Math.max(0, (netCashFlowMonthly * 12) / 365);
+          const weeklySafeToSpend = Math.max(0, (netCashFlowMonthly * 12) / 52);
+
+          // 12-month projections
+          const annualDedicatedSavings = totalsMonthly.savings * 12;
+          const annualTotalSavingsWithSurplus =
+            (totalsMonthly.savings + Math.max(0, netCashFlowMonthly)) * 12;
+          const annualNetCashFlow = netCashFlowMonthly * 12;
+
+          return {
+            totalIncomeMonthly,
+            totalsMonthly,
+            totalExpensesMonthly,
+            totalAllocatedMonthly,
+            netCashFlowMonthly,
+            whatIfDeltaMonthly,
+            hasWhatIfChanges,
+            // Active view period figures
+            incomeView: toViewAmount(totalIncomeMonthly),
+            needsView: toViewAmount(totalsMonthly.needs),
+            wantsView: toViewAmount(totalsMonthly.wants),
+            savingsView: toViewAmount(totalsMonthly.savings),
+            expensesView: toViewAmount(totalExpensesMonthly),
+            allocatedView: toViewAmount(totalAllocatedMonthly),
+            netView: toViewAmount(netCashFlowMonthly),
+            whatIfDeltaView: toViewAmount(whatIfDeltaMonthly),
+            // Percentages
+            needsPct,
+            wantsPct,
+            savingsPct,
+            expensesPct,
+            allocatedPct,
+            // Allowances & projections
+            dailySafeToSpend,
+            weeklySafeToSpend,
+            annualDedicatedSavings,
+            annualTotalSavingsWithSurplus,
+            annualNetCashFlow,
+          };
+        }
+
+        function getSliderMax(item, totalIncomeMonthly) {
+          const viewBase = toViewAmount(Math.max(item.baseMonthly || 0, item.monthly || 0));
+          const viewIncome = toViewAmount(totalIncomeMonthly);
+          const cur = CURRENCIES[state.currency] || CURRENCIES.PHP;
+          const minFloor = toViewAmount(15000 * cur.sampleScale);
+          const candidate = Math.max(viewBase * 2, viewIncome * 0.5, minFloor, 100);
+          // Round cleanly upward for crisp slider steps
+          const magnitude = Math.pow(10, Math.max(0, Math.floor(Math.log10(candidate)) - 1));
+          return Math.ceil(candidate / magnitude) * magnitude;
+        }
+
+        function getSliderStep(maxVal) {
+          if (maxVal >= 100000) return 500;
+          if (maxVal >= 20000) return 100;
+          if (maxVal >= 5000) return 50;
+          if (maxVal >= 1000) return 10;
+          if (maxVal >= 200) return 5;
+          return 1;
+        }
+
+        /* =====================================================================
+           TOAST FEEDBACK
+        ====================================================================== */
+        function showToast(message) {
+          const banner = document.getElementById('toast-banner');
+          const msg = document.getElementById('toast-message');
+          if (!banner || !msg) return;
+          msg.textContent = message;
+          banner.classList.remove('hidden');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            banner.classList.add('hidden');
+          }, 4200);
+        }
+
+        /* =====================================================================
+           RENDERING: CONTROLS & KPI SUMMARY
+        ====================================================================== */
+        function renderControlStates() {
+          const period = PERIODS[state.viewPeriod];
+
+          // Currency selector options (populated once)
+          const currencyEl = document.getElementById('currency-select');
+          if (currencyEl.options.length === 0) {
+            Object.values(CURRENCIES).forEach((c) => {
+              const opt = document.createElement('option');
+              opt.value = c.code;
+              opt.textContent = c.label;
+              currencyEl.appendChild(opt);
+            });
+          }
+          currencyEl.value = state.currency;
+
+          // View Period Switcher
+          document.querySelectorAll('.period-btn').forEach((btn) => {
+            const active = btn.dataset.period === state.viewPeriod;
+            btn.setAttribute('aria-pressed', String(active));
+            btn.className = active
+              ? 'period-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] bg-white text-slate-900 shadow-sm'
+              : 'period-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] text-slate-600 hover:text-slate-900';
+          });
+
+          // Mode Preset Switcher
+          document.querySelectorAll('.mode-btn').forEach((btn) => {
+            const active = btn.dataset.mode === state.budgetMode;
+            btn.setAttribute('aria-pressed', String(active));
+            btn.className = active
+              ? 'mode-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] bg-white text-[#1D4ED8] shadow-sm'
+              : 'mode-btn px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] text-slate-600 hover:text-slate-900';
+          });
+
+          // Update dynamic period labels
+          document.getElementById('kpi-period-label-1').textContent = period.label;
+          document.getElementById('bar-chart-period').textContent = `${period.label} view`;
+          document.getElementById('donut-period-label').textContent = period.label;
+          document.getElementById('new-expense-amount-label').textContent = `${period.label} Amount`;
+        }
+
+        function renderMetricsAndVisuals() {
+          const m = computeMetrics();
+          const period = PERIODS[state.viewPeriod];
+
+          // KPI 1: Total Income
+          document.getElementById('kpi-income').textContent = formatMoney(m.incomeView);
+          const streamCount = state.incomes.length;
+          document.getElementById('kpi-income-sub').textContent = `${streamCount} ${
+            streamCount === 1 ? 'stream' : 'streams'
+          } · ${formatMoney(m.totalIncomeMonthly * 12)}/yr`;
+
+          // KPI 2: Total Expenses (Needs + Wants)
+          document.getElementById('kpi-expenses').textContent = formatMoney(m.expensesView);
+          document.getElementById('kpi-expenses-pct').textContent = `${formatPct(m.expensesPct)} of income`;
+          document.getElementById('kpi-expenses-sub').textContent = `Needs ${formatMoney(
+            m.needsView
+          )} · Wants ${formatMoney(m.wantsView)}`;
+
+          // KPI 3: Net Remaining Cash Flow
+          const netValEl = document.getElementById('kpi-net');
+          const netStatusEl = document.getElementById('kpi-net-status');
+          const netCardEl = document.getElementById('kpi-net-card');
+          netValEl.textContent = formatMoney(m.netView);
+
+          if (m.netCashFlowMonthly < -0.01) {
+            netValEl.className = 'num text-2xl sm:text-[26px] font-bold tracking-tight text-[#DC2626] truncate';
+            netStatusEl.textContent = 'Deficit';
+            netStatusEl.className = 'font-semibold text-[#DC2626]';
+            netCardEl.className =
+              'print-card bg-red-50/40 border border-red-200 rounded-xl p-5 flex flex-col justify-between gap-2';
+          } else if (Math.abs(m.netCashFlowMonthly) <= 0.01) {
+            netValEl.className = 'num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 truncate';
+            netStatusEl.textContent = 'Balanced';
+            netStatusEl.className = 'font-semibold text-slate-700';
+            netCardEl.className =
+              'print-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2';
+          } else {
+            netValEl.className = 'num text-2xl sm:text-[26px] font-bold tracking-tight text-[#059669] truncate';
+            netStatusEl.textContent = 'Surplus';
+            netStatusEl.className = 'font-semibold text-[#059669]';
+            netCardEl.className =
+              'print-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-2';
+          }
+
+          document.getElementById('kpi-net-sub').textContent =
+            m.netCashFlowMonthly >= 0
+              ? `Safe to spend: ${formatMoney(m.dailySafeToSpend)}/day`
+              : `Over budget by ${formatMoney(Math.abs(m.netView))} / ${period.shortLabel}`;
+
+          // KPI 4: Savings Rate
+          const savingsRateEl = document.getElementById('kpi-savings-rate');
+          savingsRateEl.textContent = formatPct(m.savingsPct);
+          if (m.savingsPct >= 20) {
+            savingsRateEl.className = 'num text-2xl sm:text-[26px] font-bold tracking-tight text-[#059669] truncate';
+          } else if (m.savingsPct >= 10) {
+            savingsRateEl.className = 'num text-2xl sm:text-[26px] font-bold tracking-tight text-[#D97706] truncate';
+          } else {
+            savingsRateEl.className = 'num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 truncate';
+          }
+          document.getElementById('kpi-savings-sub').textContent = `${formatMoney(m.savingsView)} / ${
+            period.shortLabel
+          } saved`;
+
+          // Income Section Header Total
+          document.getElementById('income-section-total').textContent = `${formatMoney(m.incomeView)} / ${
+            period.shortLabel
+          }`;
+
+          // What-If Scenario Controls Visibility
+          const whatIfControls = document.getElementById('whatif-controls');
+          if (m.hasWhatIfChanges) {
+            whatIfControls.classList.remove('hidden');
+          } else {
+            whatIfControls.classList.add('hidden');
+          }
+
+          renderHealthBanner(m);
+          renderModePanel(m);
+          renderCashFlowBars(m);
+          renderDonutChart(m);
+          renderProjections(m);
+          renderPrintSummary(m);
+        }
+
+        function renderHealthBanner(m) {
+          const banner = document.getElementById('health-banner');
+          const period = PERIODS[state.viewPeriod];
+
+          if (m.totalIncomeMonthly <= 0) {
+            banner.className =
+              'print-card rounded-xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4';
+            banner.innerHTML = `
+              <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-slate-500 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path stroke-linecap="round" d="M12 8v4m0 4h.01"></path>
+                </svg>
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">No income entered yet</p>
+                  <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Add at least one income stream below or load starter sample data to calculate cash-flow ratios and 12-month savings projections.</p>
+                </div>
+              </div>
+              <button
+                id="btn-banner-sample"
+                type="button"
+                class="no-print px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+              >
+                Load Sample Data
+              </button>
+            `;
+            return;
+          }
+
+          if (m.netCashFlowMonthly < -0.01) {
+            const deficitView = formatMoney(Math.abs(m.netView));
+            const annualDeficit = formatMoney(Math.abs(m.annualNetCashFlow));
+            banner.className =
+              'print-card rounded-xl border border-red-200 bg-red-50/70 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4';
+            banner.innerHTML = `
+              <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+                <div>
+                  <p class="text-sm font-semibold text-red-900">
+                    Overspending Alert · Exceeding income by <span class="num">${escapeHtml(deficitView)}</span> per ${escapeHtml(period.label.toLowerCase())}
+                  </p>
+                  <p class="text-xs sm:text-sm text-red-800 mt-0.5">
+                    At this pace, your annual shortfall reaches <span class="num font-semibold">${escapeHtml(annualDeficit)}</span>. Use the Variable Wants sliders below to test cutting <span class="num font-semibold">${escapeHtml(deficitView)}</span> and restore balance.
+                  </p>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          // Check 50/30/20 subtle warning even when cash flow is positive
+          const highExpenses = m.expensesPct > 85;
+          if (highExpenses) {
+            banner.className =
+              'print-card rounded-xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4';
+            banner.innerHTML = `
+              <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+                <div>
+                  <p class="text-sm font-semibold text-amber-950">
+                    Tight Margin Warning · Expenses consume <span class="num">${formatPct(m.expensesPct)}</span> of income
+                  </p>
+                  <p class="text-xs sm:text-sm text-amber-900 mt-0.5">
+                    You still project <span class="num font-semibold">${escapeHtml(formatMoney(m.annualTotalSavingsWithSurplus))}</span> saved over 12 months, though trimming variable spending would build a stronger safety buffer.
+                  </p>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          // Positive Projection Banner
+          const whatIfNote =
+            m.hasWhatIfChanges && m.whatIfDeltaMonthly < -0.01
+              ? ` Your what-if adjustments free up an extra ${formatMoney(Math.abs(m.whatIfDeltaMonthly) * 12)}/year.`
+              : '';
+          banner.className =
+            'print-card rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4';
+          banner.innerHTML = `
+            <div class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-[#059669] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <div>
+                <p class="text-sm font-semibold text-emerald-950">
+                  Healthy Cash Flow · At this rate, you will save <span class="num">${escapeHtml(formatMoney(m.annualTotalSavingsWithSurplus))}</span> in 12 months
+                </p>
+                <p class="text-xs sm:text-sm text-emerald-900 mt-0.5">
+                  Includes <span class="num font-semibold">${escapeHtml(formatMoney(m.annualDedicatedSavings))}</span> in dedicated savings &amp; investments plus <span class="num font-semibold">${escapeHtml(formatMoney(Math.max(0, m.annualNetCashFlow)))}</span> in unallocated surplus.${escapeHtml(whatIfNote)}
+                </p>
+              </div>
+            </div>
+          `;
+        }
+
+        function renderModePanel(m) {
+          const panel = document.getElementById('mode-panel');
+          const period = PERIODS[state.viewPeriod];
+
+          if (state.budgetMode === 'standard') {
+            const isDeficit = m.netCashFlowMonthly < -0.01;
+            panel.innerHTML = `
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Standard Cash-Flow Summary</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Real-time safe-to-spend allowance after covering fixed needs, wants, and savings goals.</p>
+                </div>
+                <span class="text-xs font-medium text-slate-500">Cash-Flow Mode</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                <div class="border-t sm:border-t-0 sm:border-r border-slate-100 pt-3 sm:pt-0 sm:pr-4">
+                  <span class="block text-xs font-medium text-slate-500">Daily Safe-to-Spend</span>
+                  <span class="num block text-xl font-bold ${isDeficit ? 'text-[#DC2626]' : 'text-[#059669]'} mt-1">
+                    ${escapeHtml(formatMoney(m.dailySafeToSpend))}
+                  </span>
+                  <span class="block text-xs text-slate-500 mt-0.5">${isDeficit ? 'Paused until balanced' : 'Per day unallocated'}</span>
+                </div>
+
+                <div class="border-t sm:border-t-0 sm:border-r border-slate-100 pt-3 sm:pt-0 sm:pr-4">
+                  <span class="block text-xs font-medium text-slate-500">Weekly Safe-to-Spend</span>
+                  <span class="num block text-xl font-bold ${isDeficit ? 'text-[#DC2626]' : 'text-slate-900'} mt-1">
+                    ${escapeHtml(formatMoney(m.weeklySafeToSpend))}
+                  </span>
+                  <span class="block text-xs text-slate-500 mt-0.5">Flexible weekly cushion</span>
+                </div>
+
+                <div class="border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0">
+                  <span class="block text-xs font-medium text-slate-500">Total Outflows (${escapeHtml(period.label)})</span>
+                  <span class="num block text-xl font-bold text-slate-900 mt-1">
+                    ${escapeHtml(formatMoney(m.allocatedView))}
+                  </span>
+                  <span class="block text-xs text-slate-500 mt-0.5 num">${formatPct(m.allocatedPct)} of income assigned</span>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          if (state.budgetMode === 'rule503020') {
+            const rows = [
+              {
+                key: 'needs',
+                label: 'Fixed Needs',
+                target: 50,
+                actual: m.needsPct,
+                amountView: m.needsView,
+                targetView: m.incomeView * 0.5,
+                color: '#1D4ED8',
+                invertAlert: false, // over target is warning
+              },
+              {
+                key: 'wants',
+                label: 'Variable Wants',
+                target: 30,
+                actual: m.wantsPct,
+                amountView: m.wantsView,
+                targetView: m.incomeView * 0.3,
+                color: '#D97706',
+                invertAlert: false,
+              },
+              {
+                key: 'savings',
+                label: 'Savings & Investments',
+                target: 20,
+                actual: m.savingsPct,
+                amountView: m.savingsView,
+                targetView: m.incomeView * 0.2,
+                color: '#059669',
+                invertAlert: true, // under target is warning
+              },
+            ];
+
+            const rowsHtml = rows
+              .map((r) => {
+                const diffPct = r.actual - r.target;
+                const isWarning = r.invertAlert ? r.actual < r.target - 0.1 : r.actual > r.target + 0.1;
+                const statusText = r.invertAlert
+                  ? isWarning
+                    ? `Below goal by ${formatPct(Math.abs(diffPct))}`
+                    : `On track (+${formatPct(Math.max(0, diffPct))})`
+                  : isWarning
+                  ? `Over target by +${formatPct(diffPct)}`
+                  : `Within target (${formatPct(r.target - r.actual)} left)`;
+                const statusClass = isWarning
+                  ? r.actual > r.target + 10
+                    ? 'text-[#DC2626]'
+                    : 'text-[#D97706]'
+                  : 'text-[#059669]';
+                const barWidth = Math.min(100, Math.max(0, r.actual));
+
+                return `
+                  <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm">
+                      <div class="font-semibold text-slate-900">
+                        ${escapeHtml(r.label)}
+                        <span class="text-xs font-normal text-slate-500 ml-1">Target ${r.target}%</span>
+                      </div>
+                      <div class="flex items-baseline gap-2">
+                        <span class="num font-semibold text-slate-900">${formatPct(r.actual)}</span>
+                        <span class="text-slate-300" aria-hidden="true">·</span>
+                        <span class="text-xs font-semibold ${statusClass}">${escapeHtml(statusText)}</span>
+                      </div>
+                    </div>
+                    <div class="relative h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        class="h-full rounded-full transition-all duration-150"
+                        style="width: ${barWidth}%; background-color: ${isWarning && !r.invertAlert ? '#DC2626' : r.color};"
+                      ></div>
+                      <div
+                        class="absolute top-0 bottom-0 w-0.5 bg-slate-900/50"
+                        style="left: ${r.target}%;"
+                        title="Target ${r.target}%"
+                      ></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-500 num">
+                      <span>Actual: ${escapeHtml(formatMoney(r.amountView))}</span>
+                      <span>Benchmark (${r.target}%): ${escapeHtml(formatMoney(r.targetView))}</span>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            panel.innerHTML = `
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">50 / 30 / 20 Rule Benchmark</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Vertical tick marks indicate target ceilings (50% Needs, 30% Wants) and floor (20% Savings).</p>
+                </div>
+                <span class="text-xs font-medium text-slate-500">Benchmark Mode</span>
+              </div>
+              <div class="space-y-4">${rowsHtml}</div>
+            `;
+            return;
+          }
+
+          // Zero-Based Budgeting Mode
+          const unallocated = m.netView;
+          const isZero = Math.abs(m.netCashFlowMonthly) <= 0.01;
+          const isOver = m.netCashFlowMonthly < -0.01;
+          const assignedPct = Math.min(100, Math.max(0, m.allocatedPct));
+
+          let statusLabel = 'Funds Ready to Assign';
+          let valueClass = 'text-[#1D4ED8]';
+          let helperCopy = `Assign every ${CURRENCIES[state.currency].symbol} a job until Unallocated Balance reaches 0.`;
+
+          if (isZero && m.totalIncomeMonthly > 0) {
+            statusLabel = 'Zero-Based Balanced';
+            valueClass = 'text-[#059669]';
+            helperCopy = 'Every unit of income is assigned to Needs, Wants, or Savings with zero drift.';
+          } else if (isOver) {
+            statusLabel = 'Over-Allocated';
+            valueClass = 'text-[#DC2626]';
+            helperCopy = `You have assigned ${formatMoney(Math.abs(unallocated))} more than your ${period.label.toLowerCase()} income. Trim expenses to reach 0.`;
+          }
+
+          panel.innerHTML = `
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Zero-Based Unallocated Balance</h2>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(helperCopy)}</p>
+              </div>
+              <span class="text-xs font-semibold ${valueClass}">${escapeHtml(statusLabel)}</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+              <div>
+                <span class="block text-xs font-medium text-slate-500">Remaining to Assign (${escapeHtml(period.label)})</span>
+                <span class="num block text-3xl font-bold tracking-tight ${valueClass} mt-1">
+                  ${escapeHtml(formatMoney(unallocated))}
+                </span>
+              </div>
+
+              ${
+                unallocated > 0.01
+                  ? `<button
+                      id="btn-assign-remainder"
+                      type="button"
+                      class="no-print inline-flex items-center justify-center px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#059669] hover:bg-emerald-700 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[42px] focus-visible:outline-2 focus-visible:outline-emerald-700"
+                    >
+                      Assign Remainder to Savings
+                    </button>`
+                  : ''
+              }
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs text-slate-600">
+                <span>Assigned Progress</span>
+                <span class="num font-semibold">${formatPct(m.allocatedPct)} of 100.0%</span>
+              </div>
+              <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-150"
+                  style="width: ${assignedPct}%; background-color: ${isOver ? '#DC2626' : isZero ? '#059669' : '#1D4ED8'};"
+                ></div>
+              </div>
+            </div>
+          `;
+        }
+
+        /* =====================================================================
+           RENDERING: INTERACTIVE CHARTS (SVG Donut + Cash-Flow Bars)
+        ====================================================================== */
+        function renderCashFlowBars(m) {
+          const container = document.getElementById('cashflow-bar-container');
+          const maxScale = Math.max(m.incomeView, m.allocatedView, 1);
+
+          const needsW = (m.needsView / maxScale) * 100;
+          const wantsW = (m.wantsView / maxScale) * 100;
+          const savingsW = (m.savingsView / maxScale) * 100;
+          const incomeW = (m.incomeView / maxScale) * 100;
+
+          const items = [
+            { label: 'Total Income', amount: m.incomeView, pct: 100, color: '#0F172A', width: incomeW },
+            { label: 'Fixed Needs', amount: m.needsView, pct: m.needsPct, color: '#1D4ED8', width: needsW },
+            { label: 'Variable Wants', amount: m.wantsView, pct: m.wantsPct, color: '#D97706', width: wantsW },
+            { label: 'Savings & Investments', amount: m.savingsView, pct: m.savingsPct, color: '#059669', width: savingsW },
+          ];
+
+          const stackedHtml = `
+            <div class="space-y-1.5">
+              <div class="flex items-baseline justify-between text-xs text-slate-600">
+                <span class="font-semibold text-slate-800">Stacked Outflows vs. Income</span>
+                <span class="num">${escapeHtml(formatMoney(m.allocatedView))} / ${escapeHtml(formatMoney(m.incomeView))}</span>
+              </div>
+              <div class="h-4 w-full bg-slate-100 rounded-md overflow-hidden flex" role="img" aria-label="Stacked allocation bar">
+                <div style="width: ${needsW}%; background-color: #1D4ED8;" title="Fixed Needs: ${escapeHtml(formatMoney(m.needsView))}" class="h-full transition-all duration-150"></div>
+                <div style="width: ${wantsW}%; background-color: #D97706;" title="Variable Wants: ${escapeHtml(formatMoney(m.wantsView))}" class="h-full transition-all duration-150"></div>
+                <div style="width: ${savingsW}%; background-color: #059669;" title="Savings & Investments: ${escapeHtml(formatMoney(m.savingsView))}" class="h-full transition-all duration-150"></div>
+              </div>
+            </div>
+          `;
+
+          const barsHtml = items
+            .map(
+              (item) => `
+              <div class="space-y-1">
+                <div class="flex items-baseline justify-between gap-2 text-xs">
+                  <span class="font-medium text-slate-700">${escapeHtml(item.label)}</span>
+                  <span class="num text-slate-900 font-semibold">
+                    ${escapeHtml(formatMoney(item.amount))}
+                    <span class="text-slate-400 font-normal ml-1">(${formatPct(item.pct)})</span>
+                  </span>
+                </div>
+                <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    class="h-full rounded-full transition-all duration-150"
+                    style="width: ${Math.min(100, Math.max(0, item.width))}%; background-color: ${item.color};"
+                  ></div>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+
+          container.innerHTML = stackedHtml + `<div class="space-y-3 pt-2 border-t border-slate-100">${barsHtml}</div>`;
+        }
+
+        function getDonutSegments(m) {
+          const surplusView = Math.max(0, m.netView);
+          const segments = [
+            { key: 'needs', label: 'Fixed Needs', value: m.needsView, color: '#1D4ED8' },
+            { key: 'wants', label: 'Variable Wants', value: m.wantsView, color: '#D97706' },
+            { key: 'savings', label: 'Savings & Investments', value: m.savingsView, color: '#059669' },
+          ];
+          if (surplusView > 0.01) {
+            segments.push({ key: 'surplus', label: 'Unallocated Surplus', value: surplusView, color: '#CBD5E1' });
+          }
+          return segments;
+        }
+
+        function renderDonutChart(m) {
+          const svg = document.getElementById('donut-svg');
+          const legend = document.getElementById('donut-legend');
+          const segments = getDonutSegments(m);
+          const total = segments.reduce((sum, s) => sum + s.value, 0);
+          const radius = 82;
+          const circumference = 2 * Math.PI * radius;
+
+          if (total <= 0.01) {
+            svg.innerHTML = `
+              <circle cx="110" cy="110" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="24"></circle>
+            `;
+            document.getElementById('donut-center-label').textContent = 'No Budget Data';
+            document.getElementById('donut-center-value').textContent = formatMoney(0);
+            document.getElementById('donut-center-pct').textContent = '0.0% of income';
+            legend.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">Add income or expenses to see your breakdown.</p>`;
+            return;
+          }
+
+          let cumulative = 0;
+          const circles = segments
+            .filter((s) => s.value > 0)
+            .map((seg) => {
+              const fraction = seg.value / total;
+              const dashLen = fraction * circumference;
+              const dashOffset = -cumulative * circumference;
+              cumulative += fraction;
+
+              return `
+                <circle
+                  cx="110"
+                  cy="110"
+                  r="${radius}"
+                  fill="none"
+                  stroke="${seg.color}"
+                  stroke-width="24"
+                  stroke-dasharray="${dashLen} ${circumference}"
+                  stroke-dashoffset="${dashOffset}"
+                  opacity="1"
+                  data-segment="${seg.key}"
+                  class="donut-segment"
+                ></circle>
+              `;
+            })
+            .join('');
+
+          svg.innerHTML = `
+            <circle cx="110" cy="110" r="${radius}" fill="none" stroke="#F1F5F9" stroke-width="24"></circle>
+            ${circles}
+          `;
+
+          // Render clean tabular legend rows
+          legend.innerHTML = segments
+            .map((seg) => {
+              const pct = m.incomeView > 0 ? (seg.value / m.incomeView) * 100 : (seg.value / total) * 100;
+              return `
+                <button
+                  type="button"
+                  data-legend-segment="${seg.key}"
+                  class="w-full py-2.5 px-2 flex items-center justify-between gap-3 text-left hover:bg-slate-50 rounded transition-colors focus-visible:outline-2 focus-visible:outline-blue-700"
+                >
+                  <span class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-3 h-3 rounded-sm shrink-0" style="background-color: ${seg.color};" aria-hidden="true"></span>
+                    <span class="text-xs sm:text-sm font-medium text-slate-700 truncate">${escapeHtml(seg.label)}</span>
+                  </span>
+                  <span class="num text-xs sm:text-sm font-semibold text-slate-900 whitespace-nowrap shrink-0">
+                    ${escapeHtml(formatMoney(seg.value))}
+                    <span class="text-slate-400 font-normal ml-1.5">${formatPct(pct)}</span>
+                  </span>
+                </button>
+              `;
+            })
+            .join('');
+
+          applyDonutHover(m, segments);
+        }
+
+        function applyDonutHover(m = computeMetrics(), segments = getDonutSegments(m)) {
+          const svg = document.getElementById('donut-svg');
+          const legend = document.getElementById('donut-legend');
+
+          svg.querySelectorAll('[data-segment]').forEach((circle) => {
+            const key = circle.dataset.segment;
+            const isDimmed = hoveredSegment && hoveredSegment !== key;
+            const isHighlighted = hoveredSegment === key;
+            circle.setAttribute('opacity', isDimmed ? '0.35' : '1');
+            circle.setAttribute('stroke-width', isHighlighted ? '28' : '24');
+          });
+
+          legend.querySelectorAll('[data-legend-segment]').forEach((btn) => {
+            const isHighlighted = hoveredSegment === btn.dataset.legendSegment;
+            btn.classList.toggle('bg-slate-50', isHighlighted);
+          });
+
+          const total = segments.reduce((sum, s) => sum + s.value, 0);
+          if (total <= 0.01) return;
+
+          const activeSeg = hoveredSegment ? segments.find((s) => s.key === hoveredSegment) : null;
+          if (activeSeg) {
+            const pct = m.incomeView > 0 ? (activeSeg.value / m.incomeView) * 100 : (activeSeg.value / total) * 100;
+            document.getElementById('donut-center-label').textContent = activeSeg.label;
+            document.getElementById('donut-center-value').textContent = formatMoney(activeSeg.value);
+            document.getElementById('donut-center-pct').textContent = `${formatPct(pct)} of income`;
+          } else {
+            document.getElementById('donut-center-label').textContent = 'Total Allocated';
+            document.getElementById('donut-center-value').textContent = formatMoney(m.allocatedView);
+            document.getElementById('donut-center-pct').textContent = `${formatPct(m.allocatedPct)} of income`;
+          }
+        }
+
+        function renderProjections(m) {
+          const grid = document.getElementById('projections-grid');
+          const whatIfNote = document.getElementById('projections-whatif-note');
+          if (m.hasWhatIfChanges) {
+            const sign = m.whatIfDeltaMonthly > 0 ? '+' : '-';
+            whatIfNote.textContent = `What-If Scenario: ${sign}${formatMoney(
+              Math.abs(m.whatIfDeltaMonthly) * 12
+            )}/yr vs. baseline`;
+          } else {
+            whatIfNote.textContent = 'Baseline scenario';
+          }
+
+          const cards = [
+            {
+              title: '12-Month Dedicated Savings',
+              value: formatMoney(m.annualDedicatedSavings),
+              sub: 'From Savings & Investments pillar',
+              tone: 'text-[#059669]',
+            },
+            {
+              title: '12-Month Total Savings Potential',
+              value: formatMoney(m.annualTotalSavingsWithSurplus),
+              sub: 'If surplus is swept into savings',
+              tone: m.annualTotalSavingsWithSurplus > 0 ? 'text-[#059669]' : 'text-slate-900',
+            },
+            {
+              title: 'Annual Living Expenses',
+              value: formatMoney(m.totalExpensesMonthly * 12),
+              sub: 'Fixed Needs + Variable Wants / yr',
+              tone: 'text-slate-900',
+            },
+            {
+              title: '5-Year Cumulative Savings',
+              value: formatMoney(m.annualTotalSavingsWithSurplus * 5),
+              sub: 'Simple linear projection (0% yield)',
+              tone: 'text-[#1D4ED8]',
+            },
+          ];
+
+          grid.innerHTML = cards
+            .map(
+              (c) => `
+              <div class="space-y-1">
+                <span class="block text-xs font-medium text-slate-500">${escapeHtml(c.title)}</span>
+                <span class="num block text-xl font-bold ${c.tone} truncate">${escapeHtml(c.value)}</span>
+                <span class="block text-xs text-slate-500">${escapeHtml(c.sub)}</span>
+              </div>
+            `
+            )
+            .join('');
+        }
+
+        function renderPrintSummary(m) {
+          const period = PERIODS[state.viewPeriod];
+          const modeNames = {
+            standard: 'Standard Cash-Flow',
+            rule503020: '50/30/20 Rule Benchmark',
+            zerobased: 'Zero-Based Budgeting',
+          };
+          document.getElementById('print-meta').textContent = `Currency: ${state.currency} · View Period: ${period.label} · Mode: ${modeNames[state.budgetMode]}`;
+          document.getElementById('print-date').textContent = `Generated ${new Date().toLocaleDateString()}`;
+
+          const incomeRows = state.incomes
+            .map((inc) => {
+              const converted = toViewAmount(incomeToMonthly(inc));
+              return `
+                <tr class="border-b border-slate-200">
+                  <td class="py-1.5 pr-4 text-slate-900">${escapeHtml(inc.name)}</td>
+                  <td class="py-1.5 pr-4 text-slate-600">Income (${escapeHtml(PERIODS[inc.frequency].label)})</td>
+                  <td class="py-1.5 text-right num text-slate-900">${escapeHtml(formatMoney(converted))}</td>
+                </tr>
+              `;
+            })
+            .join('');
+
+          const expenseRows = state.expenses
+            .map((exp) => {
+              const converted = toViewAmount(exp.monthly);
+              return `
+                <tr class="border-b border-slate-200">
+                  <td class="py-1.5 pr-4 text-slate-900">${escapeHtml(exp.name)}</td>
+                  <td class="py-1.5 pr-4 text-slate-600">${escapeHtml(CATEGORIES[exp.category].name)}</td>
+                  <td class="py-1.5 text-right num text-slate-900">${escapeHtml(formatMoney(converted))}</td>
+                </tr>
+              `;
+            })
+            .join('');
+
+          document.getElementById('print-ledger-table').innerHTML = `
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-400 text-left text-slate-600">
+                  <th class="py-1.5 pr-4 font-semibold">Item</th>
+                  <th class="py-1.5 pr-4 font-semibold">Category</th>
+                  <th class="py-1.5 text-right font-semibold">${escapeHtml(period.label)} Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${incomeRows}
+                ${expenseRows}
+              </tbody>
+              <tfoot>
+                <tr class="border-t-2 border-slate-900 font-bold">
+                  <td class="py-2 pr-4" colspan="2">Net Remaining Cash Flow (${escapeHtml(period.label)})</td>
+                  <td class="py-2 text-right num">${escapeHtml(formatMoney(m.netView))}</td>
+                </tr>
+              </tfoot>
+            </table>
+          `;
+        }
+
+        /* =====================================================================
+           RENDERING: STRUCTURAL LISTS (Income & Categorized Expenses)
+           Note: Only re-called on structural changes (add/delete/switch period),
+           NOT during live typing or slider dragging, to preserve input focus.
+        ====================================================================== */
+        function renderIncomeList() {
+          const list = document.getElementById('income-list');
+          const period = PERIODS[state.viewPeriod];
+
+          if (state.incomes.length === 0) {
+            list.innerHTML = `
+              <div class="py-8 text-center space-y-1">
+                <p class="text-sm font-medium text-slate-700">No income streams added yet.</p>
+                <p class="text-xs text-slate-500">Add your salary, business revenue, or side income below.</p>
+              </div>
+            `;
+            return;
+          }
+
+          list.innerHTML = state.incomes
+            .map((inc) => {
+              const convertedView = toViewAmount(incomeToMonthly(inc));
+              return `
+                <div class="py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center" data-income-row="${inc.id}">
+                  <div class="md:col-span-4">
+                    <label class="sr-only" for="inc-name-${inc.id}">Income source name</label>
+                    <input
+                      id="inc-name-${inc.id}"
+                      type="text"
+                      value="${escapeHtml(inc.name)}"
+                      data-income-name="${inc.id}"
+                      maxlength="60"
+                      class="w-full h-10 px-3 text-sm font-medium text-slate-900 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-200 focus:border-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+                    />
+                  </div>
+
+                  <div class="md:col-span-3 flex items-center gap-2">
+                    <span class="num text-xs font-semibold text-slate-500 shrink-0">${escapeHtml(CURRENCIES[state.currency].symbol)}</span>
+                    <label class="sr-only" for="inc-amt-${inc.id}">Income amount</label>
+                    <input
+                      id="inc-amt-${inc.id}"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="${escapeHtml(formatInputNumber(inc.amount))}"
+                      data-income-amount="${inc.id}"
+                      class="num w-full h-10 px-3 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white text-right"
+                    />
+                  </div>
+
+                  <div class="md:col-span-2">
+                    <label class="sr-only" for="inc-freq-${inc.id}">Pay frequency</label>
+                    <select
+                      id="inc-freq-${inc.id}"
+                      data-income-freq="${inc.id}"
+                      class="w-full h-10 px-2.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    >
+                      <option value="weekly" ${inc.frequency === 'weekly' ? 'selected' : ''}>Weekly</option>
+                      <option value="biweekly" ${inc.frequency === 'biweekly' ? 'selected' : ''}>Bi-Weekly</option>
+                      <option value="monthly" ${inc.frequency === 'monthly' ? 'selected' : ''}>Monthly</option>
+                      <option value="annual" ${inc.frequency === 'annual' ? 'selected' : ''}>Annual</option>
+                    </select>
+                  </div>
+
+                  <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+                    <span class="text-xs text-slate-500 md:hidden">${escapeHtml(period.label)} equivalent</span>
+                    <span data-income-converted="${inc.id}" class="num text-sm font-semibold text-[#059669] whitespace-nowrap">
+                      ${escapeHtml(formatMoney(convertedView))}
+                      <span class="text-xs font-normal text-slate-400">/${escapeHtml(period.shortLabel)}</span>
+                    </span>
+                  </div>
+
+                  <div class="no-print md:col-span-1 flex justify-end">
+                    <button
+                      type="button"
+                      data-delete-income="${inc.id}"
+                      aria-label="Remove ${escapeHtml(inc.name)}"
+                      class="h-10 w-10 inline-flex items-center justify-center text-slate-400 hover:text-[#DC2626] hover:bg-red-50 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-red-600"
+                    >
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        function renderExpensePillars() {
+          const container = document.getElementById('expense-pillars');
+          const m = computeMetrics();
+          const period = PERIODS[state.viewPeriod];
+          const query = searchQuery.trim().toLowerCase();
+
+          container.innerHTML = CATEGORY_ORDER.map((catKey) => {
+            const cat = CATEGORIES[catKey];
+            const catItems = state.expenses.filter(
+              (item) => item.category === catKey && (!query || item.name.toLowerCase().includes(query))
+            );
+            const catTotalView = toViewAmount(m.totalsMonthly[catKey]);
+            const catPct = m.totalIncomeMonthly > 0 ? (m.totalsMonthly[catKey] / m.totalIncomeMonthly) * 100 : 0;
+
+            const rowsHtml =
+              catItems.length === 0
+                ? `<div class="py-6 text-center text-xs text-slate-500">
+                    ${query ? 'No matching items in this category.' : `No items in ${escapeHtml(cat.name)} yet.`}
+                  </div>`
+                : catItems
+                    .map((item) => {
+                      const viewVal = toViewAmount(item.monthly);
+                      const baseViewVal = toViewAmount(item.baseMonthly);
+                      const deltaView = viewVal - baseViewVal;
+                      const sliderMax = getSliderMax(item, m.totalIncomeMonthly);
+                      const sliderStep = getSliderStep(sliderMax);
+                      const sharePct =
+                        m.totalIncomeMonthly > 0 ? (item.monthly / m.totalIncomeMonthly) * 100 : 0;
+
+                      let deltaText = '';
+                      let deltaClass = 'text-slate-400';
+                      if (Math.abs(deltaView) > 0.01) {
+                        const sign = deltaView > 0 ? '+' : '-';
+                        deltaText = `${sign}${formatMoney(Math.abs(deltaView))} what-if`;
+                        deltaClass = deltaView < 0 ? 'text-[#059669] font-semibold' : 'text-[#D97706] font-semibold';
+                      }
+
+                      return `
+                        <div class="py-4 space-y-2.5" data-expense-row="${item.id}">
+                          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                            <!-- Item Name -->
+                            <div class="md:col-span-5">
+                              <label class="sr-only" for="exp-name-${item.id}">Item name</label>
+                              <input
+                                id="exp-name-${item.id}"
+                                type="text"
+                                value="${escapeHtml(item.name)}"
+                                data-expense-name="${item.id}"
+                                maxlength="60"
+                                class="w-full h-10 px-3 text-sm font-medium text-slate-900 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-200 focus:border-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+                              />
+                            </div>
+
+                            <!-- Reassign Category -->
+                            <div class="no-print md:col-span-3">
+                              <label class="sr-only" for="exp-cat-${item.id}">Category</label>
+                              <select
+                                id="exp-cat-${item.id}"
+                                data-expense-category="${item.id}"
+                                class="w-full h-10 px-2.5 text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+                              >
+                                <option value="needs" ${item.category === 'needs' ? 'selected' : ''}>Fixed Needs</option>
+                                <option value="wants" ${item.category === 'wants' ? 'selected' : ''}>Variable Wants</option>
+                                <option value="savings" ${item.category === 'savings' ? 'selected' : ''}>Savings &amp; Investments</option>
+                              </select>
+                            </div>
+
+                            <!-- Numeric Input -->
+                            <div class="md:col-span-3 flex items-center gap-2">
+                              <span class="num text-xs font-semibold text-slate-500 shrink-0">${escapeHtml(CURRENCIES[state.currency].symbol)}</span>
+                              <label class="sr-only" for="exp-amt-${item.id}">Amount for ${escapeHtml(item.name)}</label>
+                              <input
+                                id="exp-amt-${item.id}"
+                                type="number"
+                                min="0"
+                                step="any"
+                                value="${escapeHtml(formatInputNumber(viewVal))}"
+                                data-expense-amount="${item.id}"
+                                class="num w-full h-10 px-3 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white text-right"
+                              />
+                            </div>
+
+                            <!-- Delete Button -->
+                            <div class="no-print md:col-span-1 flex justify-end">
+                              <button
+                                type="button"
+                                data-delete-expense="${item.id}"
+                                aria-label="Delete ${escapeHtml(item.name)}"
+                                class="h-10 w-10 inline-flex items-center justify-center text-slate-400 hover:text-[#DC2626] hover:bg-red-50 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-red-600"
+                              >
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+
+                          <!-- Interactive What-If Slider Row -->
+                          <div class="no-print flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pl-0 md:pl-3">
+                            <div class="flex items-center gap-3 flex-1">
+                              <span class="text-[11px] font-medium text-slate-400 whitespace-nowrap shrink-0">What-If</span>
+                              <input
+                                type="range"
+                                min="0"
+                                max="${sliderMax}"
+                                step="${sliderStep}"
+                                value="${Math.min(sliderMax, Math.max(0, viewVal))}"
+                                data-expense-slider="${item.id}"
+                                aria-label="What-if slider for ${escapeHtml(item.name)}"
+                                class="whatif-slider flex-1"
+                                style="--slider-accent: ${cat.sliderAccent};"
+                              />
+                            </div>
+                            <div class="flex items-center justify-between sm:justify-end gap-2 text-xs num shrink-0 sm:min-w-[190px]">
+                              <span data-expense-delta="${item.id}" class="${deltaClass}">${escapeHtml(deltaText)}</span>
+                              <span data-expense-share="${item.id}" class="text-slate-500">${formatPct(sharePct)} of income</span>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('');
+
+            return `
+              <div class="print-card bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                  <div>
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background-color: ${cat.color};" aria-hidden="true"></span>
+                      <h3 class="text-base font-bold text-slate-900">${escapeHtml(cat.name)}</h3>
+                      <span class="text-xs text-slate-400" aria-hidden="true">·</span>
+                      <span class="text-xs text-slate-500">${catItems.length} ${catItems.length === 1 ? 'item' : 'items'}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">${escapeHtml(cat.description)}</p>
+                  </div>
+                  <div class="text-left sm:text-right shrink-0">
+                    <span data-cat-total="${catKey}" class="num block text-base sm:text-lg font-bold text-slate-900">
+                      ${escapeHtml(formatMoney(catTotalView))}
+                    </span>
+                    <span data-cat-pct="${catKey}" class="num block text-xs text-slate-500">
+                      ${formatPct(catPct)} of ${escapeHtml(period.label.toLowerCase())} income
+                    </span>
+                  </div>
+                </div>
+
+                <div class="divide-y divide-slate-100">
+                  ${rowsHtml}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        function updateCategoryHeadersOnly() {
+          const m = computeMetrics();
+          const period = PERIODS[state.viewPeriod];
+          CATEGORY_ORDER.forEach((catKey) => {
+            const totalEl = document.querySelector(`[data-cat-total="${catKey}"]`);
+            const pctEl = document.querySelector(`[data-cat-pct="${catKey}"]`);
+            if (totalEl) totalEl.textContent = formatMoney(toViewAmount(m.totalsMonthly[catKey]));
+            if (pctEl) {
+              const pct = m.totalIncomeMonthly > 0 ? (m.totalsMonthly[catKey] / m.totalIncomeMonthly) * 100 : 0;
+              pctEl.textContent = `${formatPct(pct)} of ${period.label.toLowerCase()} income`;
+            }
+          });
+        }
+
+        function updateExpenseRowMeta(item) {
+          const m = computeMetrics();
+          const viewVal = toViewAmount(item.monthly);
+          const baseViewVal = toViewAmount(item.baseMonthly);
+          const deltaView = viewVal - baseViewVal;
+          const sharePct = m.totalIncomeMonthly > 0 ? (item.monthly / m.totalIncomeMonthly) * 100 : 0;
+
+          const deltaEl = document.querySelector(`[data-expense-delta="${item.id}"]`);
+          const shareEl = document.querySelector(`[data-expense-share="${item.id}"]`);
+          if (deltaEl) {
+            if (Math.abs(deltaView) > 0.01) {
+              const sign = deltaView > 0 ? '+' : '-';
+              deltaEl.textContent = `${sign}${formatMoney(Math.abs(deltaView))} what-if`;
+              deltaEl.className = deltaView < 0 ? 'text-[#059669] font-semibold' : 'text-[#D97706] font-semibold';
+            } else {
+              deltaEl.textContent = '';
+              deltaEl.className = 'text-slate-400';
+            }
+          }
+          if (shareEl) {
+            shareEl.textContent = `${formatPct(sharePct)} of income`;
+          }
+        }
+
+        function updateAllExpenseShares() {
+          const m = computeMetrics();
+          state.expenses.forEach((item) => {
+            const shareEl = document.querySelector(`[data-expense-share="${item.id}"]`);
+            if (shareEl) {
+              const sharePct = m.totalIncomeMonthly > 0 ? (item.monthly / m.totalIncomeMonthly) * 100 : 0;
+              shareEl.textContent = `${formatPct(sharePct)} of income`;
+            }
+          });
+        }
+
+        function renderAll() {
+          renderControlStates();
+          renderIncomeList();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+        }
+
+        /* =====================================================================
+           CSV EXPORT (UTF-8 BOM + Formula-Injection Protection)
+        ====================================================================== */
+        function csvCell(val) {
+          let str = String(val ?? '');
+          // Guard against spreadsheet formula injection on text fields
+          if (/^[=+\-@\t\r]/.test(str)) {
+            str = "'" + str;
+          }
+          if (/[",\n\r]/.test(str)) {
+            return `"${str.replace(/"/g, '""')}"`;
+          }
+          return str;
+        }
+
+        function exportToCSV() {
+          const m = computeMetrics();
+          const period = PERIODS[state.viewPeriod];
+          const cur = CURRENCIES[state.currency];
+          const fmtNum = (n) => (cur.decimals === 0 ? Math.round(n) : Number(n.toFixed(2)));
+
+          const rows = [
+            ['LedgerFlow Budget Export', `Currency: ${cur.code}`, `Active Period: ${period.label}`, `Exported: ${new Date().toISOString().slice(0, 10)}`],
+            [],
+            ['Section', 'Item Name', 'Native Frequency / Category', `${period.label} Amount (${cur.code})`, `Monthly Equivalent (${cur.code})`, `Annual Equivalent (${cur.code})`],
+          ];
+
+          state.incomes.forEach((inc) => {
+            const monthly = incomeToMonthly(inc);
+            rows.push([
+              'Income',
+              inc.name,
+              PERIODS[inc.frequency].label,
+              fmtNum(toViewAmount(monthly)),
+              fmtNum(monthly),
+              fmtNum(monthly * 12),
+            ]);
+          });
+
+          state.expenses.forEach((exp) => {
+            rows.push([
+              'Expense / Savings',
+              exp.name,
+              CATEGORIES[exp.category].name,
+              fmtNum(toViewAmount(exp.monthly)),
+              fmtNum(exp.monthly),
+              fmtNum(exp.monthly * 12),
+            ]);
+          });
+
+          rows.push([]);
+          rows.push(['Summary', 'Total Income', '', fmtNum(m.incomeView), fmtNum(m.totalIncomeMonthly), fmtNum(m.totalIncomeMonthly * 12)]);
+          rows.push(['Summary', 'Fixed Needs', `${m.needsPct.toFixed(1)}%`, fmtNum(m.needsView), fmtNum(m.totalsMonthly.needs), fmtNum(m.totalsMonthly.needs * 12)]);
+          rows.push(['Summary', 'Variable Wants', `${m.wantsPct.toFixed(1)}%`, fmtNum(m.wantsView), fmtNum(m.totalsMonthly.wants), fmtNum(m.totalsMonthly.wants * 12)]);
+          rows.push(['Summary', 'Savings & Investments', `${m.savingsPct.toFixed(1)}%`, fmtNum(m.savingsView), fmtNum(m.totalsMonthly.savings), fmtNum(m.totalsMonthly.savings * 12)]);
+          rows.push(['Summary', 'Net Remaining Cash Flow', '', fmtNum(m.netView), fmtNum(m.netCashFlowMonthly), fmtNum(m.annualNetCashFlow)]);
+
+          const csvContent = '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `ledgerflow-budget-${new Date().toISOString().slice(0, 10)}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('CSV spreadsheet downloaded.');
+        }
+
+        /* =====================================================================
+           EVENT LISTENERS & INTERACTIVE HANDLERS
+        ====================================================================== */
+        // Global View Period Switcher
+        document.getElementById('period-switcher').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-period]');
+          if (!btn || !PERIODS[btn.dataset.period]) return;
+          state.viewPeriod = btn.dataset.period;
+          saveState();
+          renderAll();
+        });
+
+        // Budgeting Mode Preset Switcher
+        document.getElementById('mode-switcher').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-mode]');
+          if (!btn) return;
+          state.budgetMode = btn.dataset.mode;
+          saveState();
+          renderControlStates();
+          renderMetricsAndVisuals();
+        });
+
+        // Currency Selector
+        document.getElementById('currency-select').addEventListener('change', (e) => {
+          if (!CURRENCIES[e.target.value]) return;
+          state.currency = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        // Export CSV & Print buttons
+        document.getElementById('btn-export-csv').addEventListener('click', exportToCSV);
+        document.getElementById('btn-footer-csv').addEventListener('click', exportToCSV);
+        document.getElementById('btn-print-pdf').addEventListener('click', () => window.print());
+        document.getElementById('btn-footer-print').addEventListener('click', () => window.print());
+
+        // Load Sample Data (header button + empty-state banner button)
+        function handleLoadSample() {
+          const currentCurrency = state.currency;
+          const currentPeriod = state.viewPeriod;
+          const currentMode = state.budgetMode;
+          state = createSampleState(currentCurrency);
+          state.viewPeriod = currentPeriod;
+          state.budgetMode = currentMode;
+          document.getElementById('clear-confirm-bar').classList.add('hidden');
+          saveState();
+          renderAll();
+          showToast(`Loaded starter sample budget in ${CURRENCIES[currentCurrency].label}.`);
+        }
+
+        document.getElementById('btn-load-sample').addEventListener('click', handleLoadSample);
+        document.getElementById('health-banner').addEventListener('click', (e) => {
+          if (e.target.closest('#btn-banner-sample')) handleLoadSample();
+        });
+
+        // Clear All (Inline non-blocking confirmation)
+        const clearBar = document.getElementById('clear-confirm-bar');
+        document.getElementById('btn-clear-trigger').addEventListener('click', () => {
+          clearBar.classList.remove('hidden');
+        });
+        document.getElementById('btn-clear-cancel').addEventListener('click', () => {
+          clearBar.classList.add('hidden');
+        });
+        document.getElementById('btn-clear-confirm').addEventListener('click', () => {
+          state.incomes = [];
+          state.expenses = [];
+          clearBar.classList.add('hidden');
+          saveState();
+          renderAll();
+          showToast('All budget entries cleared.');
+        });
+
+        document.getElementById('btn-toast-dismiss').addEventListener('click', () => {
+          document.getElementById('toast-banner').classList.add('hidden');
+        });
+
+        // Zero-Based Mode: "Assign Remainder to Savings"
+        document.getElementById('mode-panel').addEventListener('click', (e) => {
+          const btn = e.target.closest('#btn-assign-remainder');
+          if (!btn) return;
+          const m = computeMetrics();
+          if (m.netCashFlowMonthly <= 0.01) return;
+
+          const existingSavings = state.expenses.find((exp) => exp.category === 'savings');
+          if (existingSavings) {
+            existingSavings.monthly += m.netCashFlowMonthly;
+            existingSavings.baseMonthly = existingSavings.monthly;
+            showToast(`Assigned ${formatMoney(m.netView)} remainder to ${existingSavings.name}.`);
+          } else {
+            state.expenses.push({
+              id: uid(),
+              name: 'Unallocated Savings Sweep',
+              category: 'savings',
+              monthly: m.netCashFlowMonthly,
+              baseMonthly: m.netCashFlowMonthly,
+            });
+            showToast(`Created savings allocation for ${formatMoney(m.netView)} remainder.`);
+          }
+          saveState();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+        });
+
+        // Donut Chart & Legend Hover / Focus Interaction
+        const donutSvg = document.getElementById('donut-svg');
+        const donutLegend = document.getElementById('donut-legend');
+
+        function setHoveredSegment(segKey) {
+          if (hoveredSegment === segKey) return;
+          hoveredSegment = segKey;
+          applyDonutHover();
+        }
+
+        donutSvg.addEventListener('mouseover', (e) => {
+          const seg = e.target.closest('[data-segment]');
+          if (seg) setHoveredSegment(seg.dataset.segment);
+        });
+        donutSvg.addEventListener('mouseleave', () => setHoveredSegment(null));
+
+        donutLegend.addEventListener('mouseover', (e) => {
+          const btn = e.target.closest('[data-legend-segment]');
+          if (btn) setHoveredSegment(btn.dataset.legendSegment);
+        });
+        donutLegend.addEventListener('mouseleave', () => setHoveredSegment(null));
+        donutLegend.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-legend-segment]');
+          if (!btn) return;
+          const key = btn.dataset.legendSegment;
+          setHoveredSegment(hoveredSegment === key ? null : key);
+        });
+
+        // Add Income Form
+        document.getElementById('add-income-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameEl = document.getElementById('new-income-name');
+          const amtEl = document.getElementById('new-income-amount');
+          const freqEl = document.getElementById('new-income-freq');
+
+          const name = nameEl.value.trim();
+          const amount = Math.max(0, parseFloat(amtEl.value) || 0);
+          const frequency = PERIODS[freqEl.value] ? freqEl.value : 'monthly';
+          if (!name) return;
+
+          state.incomes.push({ id: uid(), name, amount, frequency });
+          nameEl.value = '';
+          amtEl.value = '';
+          saveState();
+          renderIncomeList();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+          nameEl.focus();
+        });
+
+        // Live Income List Editing (preserves focus!)
+        const incomeListEl = document.getElementById('income-list');
+        incomeListEl.addEventListener('input', (e) => {
+          const target = e.target;
+          if (target.dataset.incomeName) {
+            const inc = state.incomes.find((i) => i.id === target.dataset.incomeName);
+            if (inc) {
+              inc.name = target.value;
+              saveState();
+              renderPrintSummary(computeMetrics());
+            }
+            return;
+          }
+          if (target.dataset.incomeAmount) {
+            const inc = state.incomes.find((i) => i.id === target.dataset.incomeAmount);
+            if (inc) {
+              inc.amount = Math.max(0, parseFloat(target.value) || 0);
+              const period = PERIODS[state.viewPeriod];
+              const convEl = incomeListEl.querySelector(`[data-income-converted="${inc.id}"]`);
+              if (convEl) {
+                convEl.innerHTML = `${escapeHtml(formatMoney(toViewAmount(incomeToMonthly(inc))))} <span class="text-xs font-normal text-slate-400">/${escapeHtml(period.shortLabel)}</span>`;
+              }
+              saveState();
+              updateCategoryHeadersOnly();
+              updateAllExpenseShares();
+              renderMetricsAndVisuals();
+            }
+          }
+        });
+
+        incomeListEl.addEventListener('change', (e) => {
+          const target = e.target;
+          if (target.dataset.incomeFreq) {
+            const inc = state.incomes.find((i) => i.id === target.dataset.incomeFreq);
+            if (inc && PERIODS[target.value]) {
+              inc.frequency = target.value;
+              const period = PERIODS[state.viewPeriod];
+              const convEl = incomeListEl.querySelector(`[data-income-converted="${inc.id}"]`);
+              if (convEl) {
+                convEl.innerHTML = `${escapeHtml(formatMoney(toViewAmount(incomeToMonthly(inc))))} <span class="text-xs font-normal text-slate-400">/${escapeHtml(period.shortLabel)}</span>`;
+              }
+              saveState();
+              updateCategoryHeadersOnly();
+              updateAllExpenseShares();
+              renderMetricsAndVisuals();
+            }
+          }
+        });
+
+        incomeListEl.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-delete-income]');
+          if (!delBtn) return;
+          const id = delBtn.dataset.deleteIncome;
+          state.incomes = state.incomes.filter((i) => i.id !== id);
+          saveState();
+          renderIncomeList();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+        });
+
+        // Add Expense / Savings Item Form
+        document.getElementById('add-expense-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameEl = document.getElementById('new-expense-name');
+          const catEl = document.getElementById('new-expense-category');
+          const amtEl = document.getElementById('new-expense-amount');
+
+          const name = nameEl.value.trim();
+          const category = CATEGORIES[catEl.value] ? catEl.value : 'needs';
+          const viewAmount = Math.max(0, parseFloat(amtEl.value) || 0);
+          if (!name) return;
+
+          const monthly = fromViewAmount(viewAmount);
+          state.expenses.push({
+            id: uid(),
+            name,
+            category,
+            monthly,
+            baseMonthly: monthly,
+          });
+          nameEl.value = '';
+          amtEl.value = '';
+          saveState();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+          nameEl.focus();
+        });
+
+        // Search Filter for Expenses
+        document.getElementById('expense-search').addEventListener('input', (e) => {
+          searchQuery = e.target.value;
+          renderExpensePillars();
+        });
+
+        // Reset & Lock What-If Scenario Buttons
+        document.getElementById('btn-reset-whatif').addEventListener('click', () => {
+          state.expenses.forEach((exp) => {
+            exp.monthly = exp.baseMonthly;
+          });
+          saveState();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+          showToast('What-if sliders reset to your baseline budget.');
+        });
+
+        document.getElementById('btn-lock-whatif').addEventListener('click', () => {
+          state.expenses.forEach((exp) => {
+            exp.baseMonthly = exp.monthly;
+          });
+          saveState();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+          showToast('Current what-if values saved as your new baseline.');
+        });
+
+        // Live Expense Editing & 60fps What-If Sliders (Zero Focus Loss)
+        const expensePillarsEl = document.getElementById('expense-pillars');
+
+        expensePillarsEl.addEventListener('input', (e) => {
+          const target = e.target;
+
+          // Inline Name Edit
+          if (target.dataset.expenseName) {
+            const exp = state.expenses.find((x) => x.id === target.dataset.expenseName);
+            if (exp) {
+              exp.name = target.value;
+              saveState();
+              renderPrintSummary(computeMetrics());
+            }
+            return;
+          }
+
+          // Numeric Amount Input Edit -> syncs paired What-If Slider
+          if (target.dataset.expenseAmount) {
+            const exp = state.expenses.find((x) => x.id === target.dataset.expenseAmount);
+            if (!exp) return;
+            const viewVal = Math.max(0, parseFloat(target.value) || 0);
+            exp.monthly = fromViewAmount(viewVal);
+
+            const slider = expensePillarsEl.querySelector(`[data-expense-slider="${exp.id}"]`);
+            if (slider) {
+              if (viewVal > Number(slider.max)) {
+                slider.max = String(Math.ceil(viewVal * 1.5));
+              }
+              slider.value = String(viewVal);
+            }
+
+            saveState();
+            updateExpenseRowMeta(exp);
+            updateCategoryHeadersOnly();
+            renderMetricsAndVisuals();
+            return;
+          }
+
+          // Interactive What-If Slider Drag -> syncs paired Numeric Input
+          if (target.dataset.expenseSlider) {
+            const exp = state.expenses.find((x) => x.id === target.dataset.expenseSlider);
+            if (!exp) return;
+            const viewVal = Math.max(0, parseFloat(target.value) || 0);
+            exp.monthly = fromViewAmount(viewVal);
+
+            const numInput = expensePillarsEl.querySelector(`[data-expense-amount="${exp.id}"]`);
+            if (numInput) {
+              numInput.value = formatInputNumber(viewVal);
+            }
+
+            saveState();
+            updateExpenseRowMeta(exp);
+            updateCategoryHeadersOnly();
+            renderMetricsAndVisuals();
+          }
+        });
+
+        // Reassign Expense Category Pillar
+        expensePillarsEl.addEventListener('change', (e) => {
+          const target = e.target;
+          if (target.dataset.expenseCategory) {
+            const exp = state.expenses.find((x) => x.id === target.dataset.expenseCategory);
+            if (exp && CATEGORIES[target.value]) {
+              exp.category = target.value;
+              saveState();
+              renderExpensePillars();
+              renderMetricsAndVisuals();
+            }
+          }
+        });
+
+        // Delete Expense Item
+        expensePillarsEl.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-delete-expense]');
+          if (!delBtn) return;
+          const id = delBtn.dataset.deleteExpense;
+          state.expenses = state.expenses.filter((x) => x.id !== id);
+          saveState();
+          renderExpensePillars();
+          renderMetricsAndVisuals();
+        });
+
+        /* =====================================================================
+           INITIAL BOOTSTRAP
+        ====================================================================== */
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>

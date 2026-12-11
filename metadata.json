@@ -1,0 +1,6 @@
+{
+  "name": "LedgerFlow Budget Calculator",
+  "description": "Interactive personal and small business budget calculator with multi-source income conversion, what-if spending sliders, 50/30/20 and zero-based modes, SVG cash-flow charts, and CSV/PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
