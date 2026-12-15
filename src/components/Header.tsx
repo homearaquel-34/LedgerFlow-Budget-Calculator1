@@ -15,6 +15,7 @@ import type { WorkspaceTab } from '../types/tracker';
 interface HeaderProps {
   activeTab: WorkspaceTab;
   onSelectTab: (tab: WorkspaceTab) => void;
+  onOpenLanding: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onExportCSV: () => void;
@@ -31,6 +32,7 @@ const TABS: Array<{ key: WorkspaceTab; label: string; shortLabel: string; icon: 
 export function Header({
   activeTab,
   onSelectTab,
+  onOpenLanding,
   theme,
   onToggleTheme,
   onExportCSV,
@@ -42,11 +44,12 @@ export function Header({
   return (
     <header className="no-print sticky top-0 z-30 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand Wordmark */}
+        {/* Brand Wordmark (returns to Landing Page) */}
         <button
           type="button"
-          onClick={() => onSelectTab('monthly')}
-          className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 rounded"
+          onClick={onOpenLanding}
+          title="Back to Welcome Page"
+          className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 rounded cursor-pointer"
         >
           <span
             aria-hidden="true"

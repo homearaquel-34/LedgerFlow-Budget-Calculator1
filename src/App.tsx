@@ -36,6 +36,7 @@ import {
   saveTransactions,
 } from './lib/tracker';
 import { Header } from './components/Header';
+import { LandingPage } from './components/LandingPage';
 import { MonthlyTracker } from './components/MonthlyTracker';
 import { YearlyOverview } from './components/YearlyOverview';
 import { KpiSummary } from './components/KpiSummary';
@@ -65,8 +66,19 @@ function getInitialTheme(): 'light' | 'dark' {
   return 'light';
 }
 
+const SESSION_ENTERED_KEY = 'ledgerflow_entered_session_v1';
+
+function getInitialShowLanding(): boolean {
+  try {
+    return sessionStorage.getItem(SESSION_ENTERED_KEY) !== 'true';
+  } catch {
+    return true;
+  }
+}
+
 export default function App() {
   const now = new Date();
+  const [showLanding, setShowLanding] = useState<boolean>(getInitialShowLanding);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('monthly');
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth());
@@ -439,18 +451,53 @@ export default function App() {
     showToast('Current what-if values saved as your new baseline.');
   };
 
+  const handleEnterApp = (targetTab: WorkspaceTab = 'monthly') => {
+    setActiveTab(targetTab);
+    setShowLanding(false);
+    try {
+      sessionStorage.setItem(SESSION_ENTERED_KEY, 'true');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen fintech-ambient bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
-        <Header
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          theme={theme}
-          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-          onExportCSV={handleExportCSV}
-          onExportBackup={handleExportBackup}
-          onImportBackup={handleImportBackup}
-        />
+      <AnimatePresence mode="wait">
+        {showLanding ? (
+          <motion.div
+            key="landing"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <LandingPage
+              currency={state.currency}
+              theme={theme}
+              onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              onStart={handleEnterApp}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="workspace"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="min-h-screen fintech-ambient bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
+          >
+            <Header
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              onOpenLanding={() => setShowLanding(true)}
+              theme={theme}
+              onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              onExportCSV={handleExportCSV}
+              onExportBackup={handleExportBackup}
+              onImportBackup={handleImportBackup}
+            />
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
           {/* Global Feedback Toast Banner */}
@@ -802,7 +849,9 @@ export default function App() {
             </div>
           </div>
         </footer>
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </MotionConfig>
   );
 }
