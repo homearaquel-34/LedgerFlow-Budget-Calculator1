@@ -245,6 +245,7 @@ export function MonthlyTracker({
   const plannedExpenses = budgetMetrics.totalExpensesMonthly;
   const plannedSavingsInv = budgetMetrics.totalsMonthly.savings;
   const actualSavingsInv = summary.savings + summary.investments;
+  const incomeUsedPct = summary.income > 0 ? (summary.expenses / summary.income) * 100 : 0;
   const expenseProgress = plannedExpenses > 0 ? (summary.expenses / plannedExpenses) * 100 : 0;
   const savingsProgress = plannedSavingsInv > 0 ? (actualSavingsInv / plannedSavingsInv) * 100 : 0;
 
@@ -417,16 +418,58 @@ export function MonthlyTracker({
         </div>
       </div>
 
-      {/* Actual vs. Budget Plan Progress Strip */}
-      {(plannedExpenses > 0 || plannedSavingsInv > 0) && (
-        <div className="fintech-card rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+      {/* Monthly Progress Strip: Expenses vs. Income + Budget Plan Benchmarks */}
+      {(summary.income > 0 || plannedExpenses > 0 || plannedSavingsInv > 0) && (
+        <div className="fintech-card rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+          {/* 1. Actual Expenses vs. Actual Monthly Income (updates live when editing Income or Expenses) */}
           <div className="space-y-2">
             <div className="flex items-baseline justify-between gap-2 text-xs">
               <span className="font-semibold text-slate-800 dark:text-slate-200">
-                Actual Expenses vs. Monthly Budget Plan
+                Expenses vs. Monthly Income
               </span>
               <span className="num text-slate-600 dark:text-slate-400">
-                <strong className={expenseProgress > 100 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-slate-100'}>
+                <strong
+                  className={
+                    incomeUsedPct > 100
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-slate-900 dark:text-slate-100'
+                  }
+                >
+                  {formatMoney(summary.expenses, currency)}
+                </strong>{' '}
+                / {formatMoney(summary.income, currency)} ({formatPct(incomeUsedPct)})
+              </span>
+            </div>
+            <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <motion.div
+                initial={false}
+                animate={{ width: `${Math.min(100, Math.max(0, incomeUsedPct))}%` }}
+                transition={{ type: 'spring', stiffness: 180, damping: 26 }}
+                className={`h-full rounded-full ${
+                  incomeUsedPct > 100
+                    ? 'bg-rose-500'
+                    : incomeUsedPct > 85
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                }`}
+              />
+            </div>
+          </div>
+
+          {/* 2. Actual Expenses vs. Planned Budget Target */}
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                Expenses vs. Budget Plan
+              </span>
+              <span className="num text-slate-600 dark:text-slate-400">
+                <strong
+                  className={
+                    expenseProgress > 100
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-slate-900 dark:text-slate-100'
+                  }
+                >
                   {formatMoney(summary.expenses, currency)}
                 </strong>{' '}
                 / {formatMoney(plannedExpenses, currency)} ({formatPct(expenseProgress)})
@@ -438,20 +481,17 @@ export function MonthlyTracker({
                 animate={{ width: `${Math.min(100, Math.max(0, expenseProgress))}%` }}
                 transition={{ type: 'spring', stiffness: 180, damping: 26 }}
                 className={`h-full rounded-full ${
-                  expenseProgress > 100
-                    ? 'bg-rose-500'
-                    : expenseProgress > 85
-                      ? 'bg-amber-500'
-                      : 'bg-blue-600'
+                  expenseProgress > 100 ? 'bg-rose-500' : 'bg-blue-600'
                 }`}
               />
             </div>
           </div>
 
+          {/* 3. Savings + Investments vs. Monthly Goal */}
           <div className="space-y-2">
             <div className="flex items-baseline justify-between gap-2 text-xs">
               <span className="font-semibold text-slate-800 dark:text-slate-200">
-                Savings + Investments vs. Monthly Goal
+                Savings + Investments Goal
               </span>
               <span className="num text-slate-600 dark:text-slate-400">
                 <strong className="text-emerald-600 dark:text-emerald-400">
