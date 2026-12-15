@@ -10,6 +10,7 @@ import {
   Pencil,
   PiggyBank,
   Plus,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -57,6 +58,8 @@ interface MonthlyTrackerProps {
   onLoadSampleYear: () => void;
   onClearMonthLogs: () => void;
   onClearAllLogs: () => void;
+  deletedCount: number;
+  onOpenRecentlyDeleted: () => void;
   onOpenYearly: () => void;
 }
 
@@ -86,6 +89,8 @@ export function MonthlyTracker({
   onLoadSampleYear,
   onClearMonthLogs,
   onClearAllLogs,
+  deletedCount,
+  onOpenRecentlyDeleted,
   onOpenYearly,
 }: MonthlyTrackerProps) {
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
@@ -727,6 +732,19 @@ export function MonthlyTracker({
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear All Logs</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenRecentlyDeleted}
+              className="apple-tap inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              <span>Recently Deleted</span>
+              {deletedCount > 0 && (
+                <span className="num px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">
+                  {deletedCount}
+                </span>
+              )}
             </button>
           </div>
 

@@ -3,6 +3,7 @@ import { CURRENCIES, uid } from './budget';
 import type {
   CategoryTotal,
   CustomCategoriesMap,
+  DeletedTransaction,
   ExpenseBucket,
   FinancialGoal,
   GoalLinkType,
@@ -13,6 +14,8 @@ import type {
 } from '../types/tracker';
 
 export const TRANSACTIONS_STORAGE_KEY = 'ledgerflow_tracker_transactions_v1';
+export const DELETED_STORAGE_KEY = 'ledgerflow_deleted_transactions_v1';
+export const TRASH_RETENTION_DAYS = 30;
 export const GOALS_STORAGE_KEY = 'ledgerflow_goals_v1';
 export const CUSTOM_CATEGORIES_STORAGE_KEY = 'ledgerflow_custom_categories_v1';
 
@@ -323,6 +326,71 @@ export function loadTransactions(defaultCurrency: CurrencyCode): Transaction[] {
 export function saveTransactions(transactions: Transaction[]): void {
   try {
     localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(transactions));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function daysLeftInTrash(deletedAt: string): number {
+  const ts = Date.parse(deletedAt);
+  if (!Number.isFinite(ts)) return TRASH_RETENTION_DAYS;
+  const elapsedDays = (Date.now() - ts) / (1000 * 60 * 60 * 24);
+  return Math.max(0, Math.ceil(TRASH_RETENTION_DAYS - elapsedDays));
+}
+
+export function loadDeletedTransactions(): DeletedTransaction[] {
+  try {
+    const raw = localStorage.getItem(DELETED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const cutoff = Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+    const valid: DeletedTransaction[] = parsed
+      .filter((item) => item && typeof item === 'object')
+      .map((t: Record<string, unknown>) => {
+        const type: TransactionType = ['income', 'expense', 'savings', 'investment'].includes(
+          String(t.type)
+        )
+          ? (t.type as TransactionType)
+          : 'expense';
+        return {
+          id: String(t.id || uid()),
+          date:
+            typeof t.date === 'string' && parseDateParts(t.date)
+              ? t.date
+              : formatDateISO(new Date().getFullYear(), new Date().getMonth(), 1),
+          datePrecision: (t.datePrecision === 'month' ? 'month' : undefined) as 'day' | 'month' | undefined,
+          type,
+          category: String(t.category || CATEGORY_PRESETS[type][0]),
+          expenseBucket: (
+            type === 'expense'
+              ? t.expenseBucket === 'wants'
+                ? 'wants'
+                : 'needs'
+              : undefined
+          ) as ExpenseBucket | undefined,
+          description: String(t.description || ''),
+          amount: Math.max(0, Number(t.amount) || 0),
+          deletedAt:
+            typeof t.deletedAt === 'string' && Number.isFinite(Date.parse(t.deletedAt))
+              ? t.deletedAt
+              : new Date().toISOString(),
+        };
+      })
+      .filter((item) => Date.parse(item.deletedAt) >= cutoff);
+
+    if (valid.length !== parsed.length) {
+      saveDeletedTransactions(valid);
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+export function saveDeletedTransactions(items: DeletedTransaction[]): void {
+  try {
+    localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(items.slice(0, 500)));
   } catch {
     // Ignore quota errors
   }

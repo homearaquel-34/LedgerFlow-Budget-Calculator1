@@ -12,6 +12,7 @@ import type {
 } from './types/budget';
 import type {
   CustomCategoriesMap,
+  DeletedTransaction,
   FinancialGoal,
   Transaction,
   TransactionType,
@@ -38,10 +39,12 @@ import {
   formatDateISO,
   getMonthTransactions,
   loadCustomCategories,
+  loadDeletedTransactions,
   loadGoals,
   loadTransactions,
   parseDateParts,
   saveCustomCategories,
+  saveDeletedTransactions,
   saveGoals,
   saveTransactions,
 } from './lib/tracker';
@@ -62,6 +65,7 @@ import { BanknoteBackground } from './components/BanknoteBackground';
 import { MonthlyTracker } from './components/MonthlyTracker';
 import { YearlyOverview } from './components/YearlyOverview';
 import { GoalsSection } from './components/GoalsSection';
+import { RecentlyDeletedModal } from './components/RecentlyDeletedModal';
 import { UserGuide } from './components/UserGuide';
 import { KpiSummary } from './components/KpiSummary';
 import { ModeAndCharts } from './components/ModeAndCharts';
@@ -114,6 +118,10 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>(() =>
     loadTransactions(state.currency)
   );
+  const [deletedTransactions, setDeletedTransactions] = useState<DeletedTransaction[]>(() =>
+    loadDeletedTransactions()
+  );
+  const [showRecentlyDeleted, setShowRecentlyDeleted] = useState(false);
   const [goals, setGoals] = useState<FinancialGoal[]>(() => loadGoals(state.currency));
   const [customCategories, setCustomCategories] = useState<CustomCategoriesMap>(() =>
     loadCustomCategories()
@@ -133,6 +141,11 @@ export default function App() {
   useEffect(() => {
     saveTransactions(transactions);
   }, [transactions]);
+
+  // Sync recently deleted trash to localStorage
+  useEffect(() => {
+    saveDeletedTransactions(deletedTransactions);
+  }, [deletedTransactions]);
 
   // Sync goals to localStorage
   useEffect(() => {
@@ -310,18 +323,26 @@ export default function App() {
     showToast('Transaction updated.');
   };
 
+  const moveToTrash = (removed: Transaction[]) => {
+    if (removed.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const wrapped: DeletedTransaction[] = removed.map((t) => ({ ...t, deletedAt: nowIso }));
+    setDeletedTransactions((prev) => [...wrapped, ...prev].slice(0, 500));
+  };
+
   const handleDeleteTransaction = (id: string) => {
     const snapshot = transactions;
     const removed = transactions.find((t) => t.id === id);
+    if (!removed) return;
     setTransactions((prev) => prev.filter((t) => t.id !== id));
+    moveToTrash([removed]);
     playDelete();
-    if (removed) {
-      showToast(`Deleted "${removed.description}".`, () => {
-        setTransactions(snapshot);
-        playSuccess();
-        setToast(null);
-      });
-    }
+    showToast(`Moved "${removed.description}" to Recently Deleted.`, () => {
+      setTransactions(snapshot);
+      setDeletedTransactions((prev) => prev.filter((t) => t.id !== removed.id));
+      playSuccess();
+      setToast(null);
+    });
   };
 
   const handleCopyFromLastMonth = () => {
@@ -432,25 +453,70 @@ export default function App() {
 
   const handleClearMonthLogs = () => {
     const snapshot = transactions;
-    setTransactions((prev) =>
-      prev.filter((t) => {
-        const parts = parseDateParts(t.date);
-        return !parts || parts.year !== selectedYear || parts.month !== selectedMonth;
-      })
-    );
-    showToast(`Cleared all logs for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`, () => {
-      setTransactions(snapshot);
-      setToast(null);
+    const removed = transactions.filter((t) => {
+      const parts = parseDateParts(t.date);
+      return parts !== null && parts.year === selectedYear && parts.month === selectedMonth;
     });
+    if (removed.length === 0) return;
+    const removedIds = new Set(removed.map((t) => t.id));
+    setTransactions((prev) => prev.filter((t) => !removedIds.has(t.id)));
+    moveToTrash(removed);
+    playDelete();
+    showToast(
+      `Moved ${removed.length} logs from ${MONTH_NAMES[selectedMonth]} ${selectedYear} to Recently Deleted.`,
+      () => {
+        setTransactions(snapshot);
+        setDeletedTransactions((prev) => prev.filter((t) => !removedIds.has(t.id)));
+        playSuccess();
+        setToast(null);
+      }
+    );
   };
 
   const handleClearAllLogs = () => {
     const snapshot = transactions;
+    if (snapshot.length === 0) return;
+    const removedIds = new Set(snapshot.map((t) => t.id));
     setTransactions([]);
-    showToast('All tracked logs have been deleted.', () => {
+    moveToTrash(snapshot);
+    playDelete();
+    showToast(`Moved all ${snapshot.length} logs to Recently Deleted (kept 30 days).`, () => {
       setTransactions(snapshot);
+      setDeletedTransactions((prev) => prev.filter((t) => !removedIds.has(t.id)));
+      playSuccess();
       setToast(null);
     });
+  };
+
+  const handleRestoreOne = (id: string) => {
+    const target = deletedTransactions.find((t) => t.id === id);
+    if (!target) return;
+    const { deletedAt: _ignored, ...restored } = target;
+    setDeletedTransactions((prev) => prev.filter((t) => t.id !== id));
+    setTransactions((prev) => [restored, ...prev]);
+    playSuccess();
+    showToast(`Restored "${restored.description}".`);
+  };
+
+  const handleRestoreAll = () => {
+    if (deletedTransactions.length === 0) return;
+    const restored: Transaction[] = deletedTransactions.map(({ deletedAt: _ignored, ...tx }) => tx);
+    setTransactions((prev) => [...restored, ...prev]);
+    setDeletedTransactions([]);
+    setShowRecentlyDeleted(false);
+    playCoinChime();
+    showToast(`Restored all ${restored.length} deleted logs.`);
+  };
+
+  const handlePermanentDeleteOne = (id: string) => {
+    setDeletedTransactions((prev) => prev.filter((t) => t.id !== id));
+    playDelete();
+  };
+
+  const handleEmptyTrash = () => {
+    setDeletedTransactions([]);
+    playDelete();
+    showToast('Recently Deleted emptied permanently.');
   };
 
   const handleLoadSampleYear = () => {
@@ -730,6 +796,8 @@ export default function App() {
                   onLoadSampleYear={handleLoadSampleYear}
                   onClearMonthLogs={handleClearMonthLogs}
                   onClearAllLogs={handleClearAllLogs}
+                  deletedCount={deletedTransactions.length}
+                  onOpenRecentlyDeleted={() => setShowRecentlyDeleted(true)}
                   onOpenYearly={() => handleSelectTab('yearly')}
                 />
               </motion.div>
@@ -1067,6 +1135,17 @@ export default function App() {
             </div>
 
             <MobileBottomNav activeTab={activeTab} onSelectTab={handleSelectTab} />
+
+            <RecentlyDeletedModal
+              open={showRecentlyDeleted}
+              items={deletedTransactions}
+              currency={state.currency}
+              onClose={() => setShowRecentlyDeleted(false)}
+              onRestoreOne={handleRestoreOne}
+              onRestoreAll={handleRestoreAll}
+              onPermanentDeleteOne={handlePermanentDeleteOne}
+              onEmptyTrash={handleEmptyTrash}
+            />
           </motion.div>
         )}
       </AnimatePresence>

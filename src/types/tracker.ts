@@ -15,6 +15,10 @@ export interface Transaction {
   amount: number;
 }
 
+export interface DeletedTransaction extends Transaction {
+  deletedAt: string; // ISO timestamp; auto-pruned after 30 days
+}
+
 export interface MonthlySummary {
   year: number;
   month: number; // 0-11
