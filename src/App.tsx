@@ -10,6 +10,7 @@ import type {
   IncomeItem,
   PeriodKey,
 } from './types/budget';
+import type { Transaction, WorkspaceTab } from './types/tracker';
 import {
   CURRENCIES,
   THEME_STORAGE_KEY,
@@ -18,39 +19,31 @@ import {
   exportToCSV,
   formatMoney,
   fromViewAmount,
+  incomeToMonthly,
   loadState,
   saveState,
   uid,
 } from './lib/budget';
+import {
+  MONTH_NAMES,
+  createSampleYearTransactions,
+  exportBackupJSON,
+  exportTransactionsCSV,
+  formatDateISO,
+  getMonthTransactions,
+  loadTransactions,
+  parseDateParts,
+  saveTransactions,
+} from './lib/tracker';
 import { Header } from './components/Header';
+import { MonthlyTracker } from './components/MonthlyTracker';
+import { YearlyOverview } from './components/YearlyOverview';
 import { KpiSummary } from './components/KpiSummary';
 import { ModeAndCharts } from './components/ModeAndCharts';
 import { IncomeSection } from './components/IncomeSection';
 import { ExpensesSection } from './components/ExpensesSection';
 import { ProjectionsSection } from './components/ProjectionsSection';
 import { PrintHeader, PrintLedger } from './components/PrintLedger';
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.06,
-    },
-  },
-};
-
-const sectionVariants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.32,
-      ease: [0.16, 1, 0.3, 1] as const,
-    },
-  },
-};
 
 const PERIOD_OPTIONS: Array<{ key: PeriodKey; label: string }> = [
   { key: 'weekly', label: 'Weekly' },
@@ -73,7 +66,15 @@ function getInitialTheme(): 'light' | 'dark' {
 }
 
 export default function App() {
+  const now = new Date();
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('monthly');
+  const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth());
+
   const [state, setState] = useState<BudgetState>(() => loadState());
+  const [transactions, setTransactions] = useState<Transaction[]>(() =>
+    loadTransactions(state.currency)
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -83,6 +84,11 @@ export default function App() {
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  // Sync transactions to localStorage
+  useEffect(() => {
+    saveTransactions(transactions);
+  }, [transactions]);
 
   // Sync theme to documentElement & localStorage
   useEffect(() => {
@@ -111,12 +117,172 @@ export default function App() {
     }, 4200);
   };
 
+  // Smart CSV export based on active workspace
   const handleExportCSV = () => {
+    if (activeTab === 'monthly') {
+      const monthTxns = getMonthTransactions(transactions, selectedYear, selectedMonth);
+      exportTransactionsCSV(
+        monthTxns,
+        state.currency,
+        `ledgerflow-${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`,
+        `LedgerFlow Monthly Tracker (${MONTH_NAMES[selectedMonth]} ${selectedYear})`
+      );
+      showToast(`Exported ${MONTH_NAMES[selectedMonth]} ${selectedYear} CSV.`);
+      return;
+    }
+    if (activeTab === 'yearly') {
+      const yearTxns = transactions.filter((t) => {
+        const parts = parseDateParts(t.date);
+        return parts !== null && parts.year === selectedYear;
+      });
+      exportTransactionsCSV(
+        yearTxns,
+        state.currency,
+        `ledgerflow-year-${selectedYear}`,
+        `LedgerFlow Full-Year Tracker (${selectedYear})`
+      );
+      showToast(`Exported ${selectedYear} full-year CSV.`);
+      return;
+    }
     exportToCSV(state, metrics);
-    showToast('CSV spreadsheet downloaded.');
+    showToast('Budget plan CSV spreadsheet downloaded.');
   };
 
-  const handleLoadSample = () => {
+  // JSON Backup & Restore
+  const handleExportBackup = () => {
+    exportBackupJSON(state, transactions);
+    showToast('Full JSON backup downloaded (transactions + budget plan).');
+  };
+
+  const handleImportBackup = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (parsed && parsed.budgetState && Array.isArray(parsed.transactions)) {
+          setState(parsed.budgetState);
+          setTransactions(parsed.transactions);
+          showToast(`Restored backup with ${parsed.transactions.length} transactions.`);
+        } else {
+          showToast('Invalid backup file format.');
+        }
+      } catch {
+        showToast('Could not read backup file. Please select a valid LedgerFlow JSON backup.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Tracker handlers
+  const handleAddTransaction = (tx: Omit<Transaction, 'id'>) => {
+    const next: Transaction = { ...tx, id: uid() };
+    setTransactions((prev) => [next, ...prev]);
+    const parts = parseDateParts(tx.date);
+    if (parts && (parts.year !== selectedYear || parts.month !== selectedMonth)) {
+      setSelectedYear(parts.year);
+      setSelectedMonth(parts.month);
+    }
+    showToast(`Logged ${tx.description} (${formatMoney(tx.amount, state.currency)}).`);
+  };
+
+  const handleDeleteTransaction = (id: string) => {
+    setTransactions((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const handleCopyFromLastMonth = () => {
+    const prevMonth = selectedMonth === 0 ? 11 : selectedMonth - 1;
+    const prevYear = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+    const prevTxns = getMonthTransactions(transactions, prevYear, prevMonth);
+
+    if (prevTxns.length === 0) {
+      showToast(`No entries found in ${MONTH_NAMES[prevMonth]} ${prevYear} to copy.`);
+      return;
+    }
+
+    const cloned: Transaction[] = prevTxns.map((t) => {
+      const parts = parseDateParts(t.date);
+      const day = parts ? parts.day : 1;
+      return {
+        ...t,
+        id: uid(),
+        date: formatDateISO(selectedYear, selectedMonth, day),
+      };
+    });
+
+    setTransactions((prev) => [...cloned, ...prev]);
+    showToast(
+      `Copied ${cloned.length} entries from ${MONTH_NAMES[prevMonth]} ${prevYear} into ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
+    );
+  };
+
+  const handleLogFromBudgetPlan = () => {
+    const generated: Transaction[] = [];
+    const baseDate = formatDateISO(selectedYear, selectedMonth, 1);
+
+    state.incomes.forEach((inc) => {
+      const monthlyAmt = incomeToMonthly(inc);
+      if (monthlyAmt > 0) {
+        generated.push({
+          id: uid(),
+          date: baseDate,
+          type: 'income',
+          category: 'Salary',
+          description: inc.name,
+          amount: Math.round(monthlyAmt * 100) / 100,
+        });
+      }
+    });
+
+    state.expenses.forEach((exp) => {
+      if (exp.monthly <= 0) return;
+      if (exp.category === 'savings') {
+        const isInv = /invest|index|stock|etf|mp2|bond|crypto|reit|dividend/i.test(exp.name);
+        generated.push({
+          id: uid(),
+          date: formatDateISO(selectedYear, selectedMonth, 5),
+          type: isInv ? 'investment' : 'savings',
+          category: isInv ? 'Index Funds / ETFs' : 'Emergency Fund',
+          description: exp.name,
+          amount: Math.round(exp.monthly * 100) / 100,
+        });
+      } else {
+        generated.push({
+          id: uid(),
+          date: formatDateISO(selectedYear, selectedMonth, 3),
+          type: 'expense',
+          expenseBucket: exp.category === 'wants' ? 'wants' : 'needs',
+          category: exp.category === 'wants' ? 'Shopping & Personal' : 'Housing & Rent',
+          description: exp.name,
+          amount: Math.round(exp.monthly * 100) / 100,
+        });
+      }
+    });
+
+    if (generated.length === 0) {
+      showToast('Your Budget Plan is empty — add items in Budget Planner first.');
+      return;
+    }
+
+    setTransactions((prev) => [...generated, ...prev]);
+    showToast(
+      `Logged ${generated.length} entries from your Budget Plan into ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
+    );
+  };
+
+  const handleLoadSampleYear = () => {
+    const sample = createSampleYearTransactions(selectedYear, state.currency);
+    setTransactions((prev) => {
+      const otherYears = prev.filter((t) => {
+        const parts = parseDateParts(t.date);
+        return !parts || parts.year !== selectedYear;
+      });
+      return [...sample, ...otherYears];
+    });
+    showToast(`Loaded sample ${selectedYear} transactions in ${CURRENCIES[state.currency].label}.`);
+  };
+
+  // Budget Planner handlers
+  const handleLoadSampleBudget = () => {
     const sample = createSampleState(state.currency);
     setState({
       ...sample,
@@ -130,7 +296,7 @@ export default function App() {
   const handleClearConfirm = () => {
     setState((prev) => ({ ...prev, incomes: [], expenses: [] }));
     setShowClearConfirm(false);
-    showToast('All budget entries cleared.');
+    showToast('All budget plan entries cleared.');
   };
 
   const handleAssignRemainder = () => {
@@ -170,7 +336,6 @@ export default function App() {
     });
   };
 
-  // Income handlers
   const handleAddIncome = (name: string, amount: number, frequency: PeriodKey) => {
     setState((prev) => ({
       ...prev,
@@ -192,7 +357,6 @@ export default function App() {
     }));
   };
 
-  // Expense handlers
   const handleAddExpense = (name: string, category: CategoryKey, viewAmount: number) => {
     const monthly = fromViewAmount(viewAmount, state.viewPeriod);
     setState((prev) => ({
@@ -238,281 +402,344 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen fintech-ambient bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
         <Header
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
           theme={theme}
           onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
           onExportCSV={handleExportCSV}
+          onExportBackup={handleExportBackup}
+          onImportBackup={handleImportBackup}
         />
 
-        <motion.main
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8"
-        >
-          <PrintHeader state={state} />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          {/* Global Feedback Toast Banner */}
+          <AnimatePresence>
+            {toastMessage && (
+              <motion.div
+                role="status"
+                aria-live="polite"
+                initial={{ opacity: 0, height: 0, y: -6 }}
+                animate={{ opacity: 1, height: 'auto', y: 0 }}
+                exit={{ opacity: 0, height: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="no-print overflow-hidden"
+              >
+                <div className="bg-slate-900 dark:bg-slate-800 text-white dark:text-slate-100 border border-slate-800 dark:border-slate-700 text-sm font-medium px-4 py-3 rounded-xl flex items-center justify-between gap-4 shadow-sm">
+                  <span>{toastMessage}</span>
+                  <button
+                    type="button"
+                    onClick={() => setToastMessage(null)}
+                    className="text-xs text-slate-300 dark:text-slate-400 hover:text-white dark:hover:text-slate-100 underline whitespace-nowrap shrink-0"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-          {/* Overview, Controls & KPI Summary */}
-          <motion.section
-            id="overview"
-            aria-labelledby="page-title"
-            variants={sectionVariants}
-            className="space-y-5"
-          >
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-              <div className="space-y-1 max-w-2xl">
-                <h1
-                  id="page-title"
-                  className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 headline-balance"
-                >
-                  Personal &amp; Small Business Budget Calculator
-                </h1>
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
-                  Track multi-source income, adjust real-time what-if spending sliders, and inspect your net cash flow.
-                </p>
-              </div>
+          {/* Animated 3-Workspace Switcher */}
+          <AnimatePresence mode="wait">
+            {activeTab === 'monthly' && (
+              <motion.div
+                key="monthly"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <MonthlyTracker
+                  transactions={transactions}
+                  year={selectedYear}
+                  month={selectedMonth}
+                  currency={state.currency}
+                  budgetMetrics={metrics}
+                  onChangeMonth={(y, m) => {
+                    setSelectedYear(y);
+                    setSelectedMonth(m);
+                  }}
+                  onChangeCurrency={(c) => setState((prev) => ({ ...prev, currency: c }))}
+                  onAddTransaction={handleAddTransaction}
+                  onDeleteTransaction={handleDeleteTransaction}
+                  onCopyFromLastMonth={handleCopyFromLastMonth}
+                  onLogFromBudgetPlan={handleLogFromBudgetPlan}
+                  onLoadSampleYear={handleLoadSampleYear}
+                  onOpenYearly={() => setActiveTab('yearly')}
+                />
+              </motion.div>
+            )}
 
-              {/* Utility Actions */}
-              <div className="no-print flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-2 focus-visible:outline-blue-600"
-                >
-                  <Printer className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                  <span>Print / PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLoadSample}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-2 focus-visible:outline-blue-600"
-                >
-                  <span>Load Sample Data</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowClearConfirm(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-red-700 dark:text-red-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-200 dark:hover:border-red-800/60 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-2 focus-visible:outline-red-600"
-                >
-                  <span>Clear All</span>
-                </button>
-              </div>
-            </div>
+            {activeTab === 'yearly' && (
+              <motion.div
+                key="yearly"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <YearlyOverview
+                  transactions={transactions}
+                  year={selectedYear}
+                  currency={state.currency}
+                  onChangeYear={setSelectedYear}
+                  onSelectMonth={(y, m) => {
+                    setSelectedYear(y);
+                    setSelectedMonth(m);
+                    setActiveTab('monthly');
+                  }}
+                />
+              </motion.div>
+            )}
 
-            {/* Inline Non-Blocking Confirmation Bar */}
-            <AnimatePresence>
-              {showClearConfirm && (
-                <motion.div
-                  role="alert"
-                  initial={{ opacity: 0, height: 0, y: -6 }}
-                  animate={{ opacity: 1, height: 'auto', y: 0 }}
-                  exit={{ opacity: 0, height: 0, y: -6 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className="no-print overflow-hidden"
-                >
-                  <div className="bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-red-900 dark:text-red-200">
-                      Clear all income streams and expense items? You can reload sample data anytime.
-                    </p>
-                    <div className="flex items-center gap-2 shrink-0">
+            {activeTab === 'planner' && (
+              <motion.div
+                key="planner"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-6 sm:space-y-8"
+              >
+                <PrintHeader state={state} />
+
+                <section id="overview" aria-labelledby="page-title" className="space-y-5">
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div className="space-y-1 max-w-2xl">
+                      <h1
+                        id="page-title"
+                        className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 headline-balance"
+                      >
+                        Budget Planner &amp; What-If Simulator
+                      </h1>
+                      <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+                        Set your monthly budget targets, test what-if spending sliders, and benchmark against your Monthly Tracker actuals.
+                      </p>
+                    </div>
+
+                    <div className="no-print flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setShowClearConfirm(false)}
-                        className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap shrink-0 min-h-[38px]"
+                        onClick={() => window.print()}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
                       >
-                        Cancel
+                        <Printer className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                        <span>Print / PDF</span>
                       </button>
                       <button
                         type="button"
-                        onClick={handleClearConfirm}
-                        className="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap shrink-0 min-h-[38px]"
+                        onClick={handleLoadSampleBudget}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
                       >
-                        Confirm Clear All
+                        <span>Load Sample Data</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowClearConfirm(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-red-700 dark:text-red-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-200 dark:hover:border-red-800/60 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+                      >
+                        <span>Clear All</span>
                       </button>
                     </div>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
-            {/* Feedback Toast Banner */}
-            <AnimatePresence>
-              {toastMessage && (
-                <motion.div
-                  role="status"
-                  aria-live="polite"
-                  initial={{ opacity: 0, height: 0, y: -6 }}
-                  animate={{ opacity: 1, height: 'auto', y: 0 }}
-                  exit={{ opacity: 0, height: 0, y: -6 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className="no-print overflow-hidden"
-                >
-                  <div className="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium px-4 py-3 rounded-xl flex items-center justify-between gap-4 shadow-sm">
-                    <span>{toastMessage}</span>
-                    <button
-                      type="button"
-                      onClick={() => setToastMessage(null)}
-                      className="text-xs text-slate-300 dark:text-slate-600 hover:text-white dark:hover:text-slate-950 underline whitespace-nowrap shrink-0"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  {/* Inline Non-Blocking Confirmation Bar */}
+                  <AnimatePresence>
+                    {showClearConfirm && (
+                      <motion.div
+                        role="alert"
+                        initial={{ opacity: 0, height: 0, y: -6 }}
+                        animate={{ opacity: 1, height: 'auto', y: 0 }}
+                        exit={{ opacity: 0, height: 0, y: -6 }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="no-print overflow-hidden"
+                      >
+                        <div className="bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <p className="text-sm font-medium text-red-900 dark:text-red-200">
+                            Clear all planned income streams and expense items? Your Monthly Tracker transactions stay intact.
+                          </p>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setShowClearConfirm(false)}
+                              className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap shrink-0 min-h-[38px]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleClearConfirm}
+                              className="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap shrink-0 min-h-[38px]"
+                            >
+                              Confirm Clear All
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
-            {/* Global Workspace Controls Card */}
-            <div className="no-print fintech-card rounded-xl p-4 sm:p-5">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-                {/* View Period Switcher */}
-                <div className="lg:col-span-5 space-y-1.5">
-                  <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    View Period
-                  </span>
-                  <div
-                    role="group"
-                    aria-label="Global view period"
-                    className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg"
-                  >
-                    {PERIOD_OPTIONS.map((p) => {
-                      const active = state.viewPeriod === p.key;
-                      return (
-                        <button
-                          key={p.key}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setState((prev) => ({ ...prev, viewPeriod: p.key }))}
-                          className={`px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] ${
-                            active
-                              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50 shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                          }`}
+                  {/* Global Workspace Controls Card */}
+                  <div className="no-print fintech-card rounded-xl p-4 sm:p-5">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                      <div className="lg:col-span-5 space-y-1.5">
+                        <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                          View Period
+                        </span>
+                        <div
+                          role="group"
+                          aria-label="Global view period"
+                          className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg"
                         >
-                          {p.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                          {PERIOD_OPTIONS.map((p) => {
+                            const active = state.viewPeriod === p.key;
+                            return (
+                              <button
+                                key={p.key}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setState((prev) => ({ ...prev, viewPeriod: p.key }))}
+                                className={`relative px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] ${
+                                  active
+                                    ? 'text-slate-900 dark:text-slate-50'
+                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                                }`}
+                              >
+                                {active && (
+                                  <motion.span
+                                    layoutId="period-pill"
+                                    transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                                    className="absolute inset-0 rounded-md bg-white dark:bg-slate-900 shadow-xs"
+                                  />
+                                )}
+                                <span className="relative z-10">{p.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
 
-                {/* Budgeting Mode Switcher */}
-                <div className="lg:col-span-5 space-y-1.5">
-                  <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Budgeting Mode
-                  </span>
-                  <div
-                    role="group"
-                    aria-label="Budgeting mode preset"
-                    className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg"
-                  >
-                    {MODE_OPTIONS.map((mode) => {
-                      const active = state.budgetMode === mode.key;
-                      return (
-                        <button
-                          key={mode.key}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setState((prev) => ({ ...prev, budgetMode: mode.key }))}
-                          className={`px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] ${
-                            active
-                              ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                          }`}
+                      <div className="lg:col-span-5 space-y-1.5">
+                        <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                          Budgeting Mode
+                        </span>
+                        <div
+                          role="group"
+                          aria-label="Budgeting mode preset"
+                          className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg"
                         >
-                          {mode.label}
-                        </button>
-                      );
-                    })}
+                          {MODE_OPTIONS.map((mode) => {
+                            const active = state.budgetMode === mode.key;
+                            return (
+                              <button
+                                key={mode.key}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setState((prev) => ({ ...prev, budgetMode: mode.key }))}
+                                className={`relative px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] ${
+                                  active
+                                    ? 'text-blue-600 dark:text-blue-400'
+                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                                }`}
+                              >
+                                {active && (
+                                  <motion.span
+                                    layoutId="mode-pill"
+                                    transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                                    className="absolute inset-0 rounded-md bg-white dark:bg-slate-900 shadow-xs"
+                                  />
+                                )}
+                                <span className="relative z-10">{mode.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-2 space-y-1.5">
+                        <label
+                          htmlFor="currency-select"
+                          className="block text-xs font-semibold text-slate-600 dark:text-slate-400"
+                        >
+                          Currency
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="currency-select"
+                            value={state.currency}
+                            onChange={(e) =>
+                              setState((prev) => ({ ...prev, currency: e.target.value as CurrencyCode }))
+                            }
+                            className="appearance-none w-full h-[46px] pl-3 pr-9 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 cursor-pointer"
+                          >
+                            {Object.values(CURRENCIES).map((c) => (
+                              <option key={c.code} value={c.code}>
+                                {c.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                {/* Currency Selector */}
-                <div className="lg:col-span-2 space-y-1.5">
-                  <label
-                    htmlFor="currency-select"
-                    className="block text-xs font-semibold text-slate-600 dark:text-slate-400"
-                  >
-                    Currency
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="currency-select"
-                      value={state.currency}
-                      onChange={(e) =>
-                        setState((prev) => ({ ...prev, currency: e.target.value as CurrencyCode }))
-                      }
-                      className="appearance-none w-full h-[46px] pl-3 pr-9 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 cursor-pointer"
-                    >
-                      {Object.values(CURRENCIES).map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
-            </div>
+                  <KpiSummary
+                    metrics={metrics}
+                    currency={state.currency}
+                    viewPeriod={state.viewPeriod}
+                    incomeCount={state.incomes.length}
+                    onLoadSample={handleLoadSampleBudget}
+                  />
+                </section>
 
-            <KpiSummary
-              metrics={metrics}
-              currency={state.currency}
-              viewPeriod={state.viewPeriod}
-              incomeCount={state.incomes.length}
-              onLoadSample={handleLoadSample}
-            />
-          </motion.section>
+                <ModeAndCharts
+                  metrics={metrics}
+                  budgetMode={state.budgetMode}
+                  currency={state.currency}
+                  viewPeriod={state.viewPeriod}
+                  onAssignRemainder={handleAssignRemainder}
+                />
 
-          <motion.div variants={sectionVariants}>
-            <ModeAndCharts
-              metrics={metrics}
-              budgetMode={state.budgetMode}
-              currency={state.currency}
-              viewPeriod={state.viewPeriod}
-              onAssignRemainder={handleAssignRemainder}
-            />
-          </motion.div>
+                <IncomeSection
+                  incomes={state.incomes}
+                  totalIncomeView={metrics.incomeView}
+                  currency={state.currency}
+                  viewPeriod={state.viewPeriod}
+                  onAddIncome={handleAddIncome}
+                  onUpdateIncome={handleUpdateIncome}
+                  onDeleteIncome={handleDeleteIncome}
+                />
 
-          <motion.div variants={sectionVariants}>
-            <IncomeSection
-              incomes={state.incomes}
-              totalIncomeView={metrics.incomeView}
-              currency={state.currency}
-              viewPeriod={state.viewPeriod}
-              onAddIncome={handleAddIncome}
-              onUpdateIncome={handleUpdateIncome}
-              onDeleteIncome={handleDeleteIncome}
-            />
-          </motion.div>
+                <ExpensesSection
+                  expenses={state.expenses}
+                  metrics={metrics}
+                  currency={state.currency}
+                  viewPeriod={state.viewPeriod}
+                  onAddExpense={handleAddExpense}
+                  onUpdateExpense={handleUpdateExpense}
+                  onDeleteExpense={handleDeleteExpense}
+                  onResetWhatIf={handleResetWhatIf}
+                  onLockWhatIf={handleLockWhatIf}
+                />
 
-          <motion.div variants={sectionVariants}>
-            <ExpensesSection
-              expenses={state.expenses}
-              metrics={metrics}
-              currency={state.currency}
-              viewPeriod={state.viewPeriod}
-              onAddExpense={handleAddExpense}
-              onUpdateExpense={handleUpdateExpense}
-              onDeleteExpense={handleDeleteExpense}
-              onResetWhatIf={handleResetWhatIf}
-              onLockWhatIf={handleLockWhatIf}
-            />
-          </motion.div>
-
-          <motion.div variants={sectionVariants}>
-            <ProjectionsSection metrics={metrics} currency={state.currency} />
-          </motion.div>
-
-          <PrintLedger state={state} metrics={metrics} />
-        </motion.main>
+                <ProjectionsSection metrics={metrics} currency={state.currency} />
+                <PrintLedger state={state} metrics={metrics} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </main>
 
         <footer className="no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 mt-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-            <p>LedgerFlow · All budget entries are auto-saved locally in your browser.</p>
+            <p>LedgerFlow · Monthly &amp; Yearly Expense, Savings &amp; Investment Tracker · Auto-saved locally.</p>
             <div className="flex items-center gap-4">
-              <a href="#overview" className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
-                Back to top
-              </a>
+              <button
+                type="button"
+                onClick={handleExportBackup}
+                className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+              >
+                Backup JSON
+              </button>
               <span aria-hidden="true">·</span>
               <button
                 type="button"

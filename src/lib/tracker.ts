@@ -1,0 +1,481 @@
+import type { BudgetState, CurrencyCode } from '../types/budget';
+import { CURRENCIES, uid } from './budget';
+import type {
+  ExpenseBucket,
+  MonthlySummary,
+  Transaction,
+  TransactionType,
+  YearlySummary,
+} from '../types/tracker';
+
+export const TRANSACTIONS_STORAGE_KEY = 'ledgerflow_tracker_transactions_v1';
+
+export const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+export const MONTH_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+export const CATEGORY_PRESETS: Record<TransactionType, string[]> = {
+  income: ['Salary', 'Freelance / Business', 'Dividends / Interest', 'Bonus', 'Other Income'],
+  expense: [
+    'Housing & Rent',
+    'Groceries & Food',
+    'Utilities & Internet',
+    'Transport',
+    'Health & Insurance',
+    'Dining Out & Coffee',
+    'Shopping & Personal',
+    'Subscriptions & Tech',
+    'Entertainment & Travel',
+    'Loan / Debt Payment',
+  ],
+  savings: ['Emergency Fund', 'Sinking Fund', 'Travel Fund', 'Tax Reserve', 'General Savings'],
+  investment: [
+    'Index Funds / ETFs',
+    'Stocks',
+    'MP2 / Gov Bonds',
+    'Mutual Funds',
+    'Crypto',
+    'Real Estate / REITs',
+  ],
+};
+
+export const DEFAULT_EXPENSE_BUCKET: Record<string, ExpenseBucket> = {
+  'Housing & Rent': 'needs',
+  'Groceries & Food': 'needs',
+  'Utilities & Internet': 'needs',
+  Transport: 'needs',
+  'Health & Insurance': 'needs',
+  'Loan / Debt Payment': 'needs',
+  'Dining Out & Coffee': 'wants',
+  'Shopping & Personal': 'wants',
+  'Subscriptions & Tech': 'wants',
+  'Entertainment & Travel': 'wants',
+};
+
+export const TYPE_META: Record<
+  TransactionType,
+  {
+    label: string;
+    shortLabel: string;
+    color: string;
+    badgeBg: string;
+    badgeText: string;
+  }
+> = {
+  income: {
+    label: 'Income',
+    shortLabel: 'Income',
+    color: '#0F172A',
+    badgeBg: 'bg-slate-100 dark:bg-slate-800',
+    badgeText: 'text-slate-700 dark:text-slate-200',
+  },
+  expense: {
+    label: 'Expense',
+    shortLabel: 'Expense',
+    color: '#EF4444',
+    badgeBg: 'bg-rose-50 dark:bg-rose-950/50',
+    badgeText: 'text-rose-700 dark:text-rose-300',
+  },
+  savings: {
+    label: 'Savings',
+    shortLabel: 'Savings',
+    color: '#059669',
+    badgeBg: 'bg-emerald-50 dark:bg-emerald-950/50',
+    badgeText: 'text-emerald-700 dark:text-emerald-300',
+  },
+  investment: {
+    label: 'Investment',
+    shortLabel: 'Invest',
+    color: '#7C3AED',
+    badgeBg: 'bg-violet-50 dark:bg-violet-950/50',
+    badgeText: 'text-violet-700 dark:text-violet-300',
+  },
+};
+
+export function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+export function formatDateISO(year: number, monthIndex: number, day: number): string {
+  const maxDay = new Date(year, monthIndex + 1, 0).getDate();
+  const clampedDay = Math.min(Math.max(1, day), maxDay);
+  return `${year}-${pad2(monthIndex + 1)}-${pad2(clampedDay)}`;
+}
+
+export function parseDateParts(dateStr: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+export function createSampleYearTransactions(
+  year: number,
+  currencyCode: CurrencyCode
+): Transaction[] {
+  const cur = CURRENCIES[currencyCode] || CURRENCIES.PHP;
+  const s = cur.sampleScale;
+  const roundNice = (n: number) => {
+    const raw = n * s;
+    if (cur.decimals === 0) return Math.round(raw / 500) * 500;
+    if (raw >= 1000) return Math.round(raw / 50) * 50;
+    return Math.round(raw / 5) * 5;
+  };
+
+  const now = new Date();
+  const maxMonth = year === now.getFullYear() ? now.getMonth() : 11;
+  const txns: Transaction[] = [];
+
+  for (let m = 0; m <= maxMonth; m++) {
+    // Small realistic month-to-month variation
+    const varFactor = 1 + ((m % 3) - 1) * 0.08;
+    const freelanceBonus = m % 2 === 0 ? 18000 : 12500;
+
+    txns.push(
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 1),
+        type: 'income',
+        category: 'Salary',
+        description: 'Primary Monthly Salary',
+        amount: roundNice(58000),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 15),
+        type: 'income',
+        category: 'Freelance / Business',
+        description: 'Online Shop / Consulting Payout',
+        amount: roundNice(freelanceBonus),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 2),
+        type: 'expense',
+        expenseBucket: 'needs',
+        category: 'Housing & Rent',
+        description: 'Monthly Rent & Association Dues',
+        amount: roundNice(18000),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 6),
+        type: 'expense',
+        expenseBucket: 'needs',
+        category: 'Groceries & Food',
+        description: 'Supermarket & Fresh Produce',
+        amount: roundNice(10500 * varFactor),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 10),
+        type: 'expense',
+        expenseBucket: 'needs',
+        category: 'Utilities & Internet',
+        description: 'Electricity, Water & Fiber Internet',
+        amount: roundNice(5200 * (1 + (m % 4) * 0.04)),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 14),
+        type: 'expense',
+        expenseBucket: 'wants',
+        category: 'Dining Out & Coffee',
+        description: 'Restaurants & Weekend Coffee',
+        amount: roundNice(5800 * varFactor),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 19),
+        type: 'expense',
+        expenseBucket: 'wants',
+        category: 'Shopping & Personal',
+        description: 'Personal Items & Subscriptions',
+        amount: roundNice(4200 * (m === 11 ? 1.5 : 1)),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 5),
+        type: 'savings',
+        category: 'Emergency Fund',
+        description: 'High-Yield Emergency Fund Transfer',
+        amount: roundNice(8500),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 16),
+        type: 'savings',
+        category: 'Sinking Fund',
+        description: 'Annual Tax & Travel Reserve',
+        amount: roundNice(3500),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 8),
+        type: 'investment',
+        category: 'Index Funds / ETFs',
+        description: 'Monthly Global Index DCA',
+        amount: roundNice(6500),
+      },
+      {
+        id: uid(),
+        date: formatDateISO(year, m, 20),
+        type: 'investment',
+        category: 'MP2 / Gov Bonds',
+        description: 'Monthly Dividend / Bond Contribution',
+        amount: roundNice(3000),
+      }
+    );
+  }
+
+  return txns;
+}
+
+export function loadTransactions(defaultCurrency: CurrencyCode): Transaction[] {
+  try {
+    const raw = localStorage.getItem(TRANSACTIONS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item) => item && typeof item === 'object')
+          .map((t: Record<string, unknown>) => {
+            const type: TransactionType = ['income', 'expense', 'savings', 'investment'].includes(
+              String(t.type)
+            )
+              ? (t.type as TransactionType)
+              : 'expense';
+            return {
+              id: String(t.id || uid()),
+              date:
+                typeof t.date === 'string' && parseDateParts(t.date)
+                  ? t.date
+                  : formatDateISO(new Date().getFullYear(), new Date().getMonth(), 1),
+              type,
+              category: String(t.category || CATEGORY_PRESETS[type][0]),
+              expenseBucket:
+                type === 'expense'
+                  ? t.expenseBucket === 'wants'
+                    ? 'wants'
+                    : 'needs'
+                  : undefined,
+              description: String(t.description || ''),
+              amount: Math.max(0, Number(t.amount) || 0),
+            };
+          });
+      }
+    }
+  } catch {
+    // Fall through to sample data
+  }
+
+  const initial = createSampleYearTransactions(new Date().getFullYear(), defaultCurrency);
+  saveTransactions(initial);
+  return initial;
+}
+
+export function saveTransactions(transactions: Transaction[]): void {
+  try {
+    localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(transactions));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function getMonthTransactions(
+  transactions: Transaction[],
+  year: number,
+  month: number
+): Transaction[] {
+  return transactions
+    .filter((t) => {
+      const parts = parseDateParts(t.date);
+      return parts !== null && parts.year === year && parts.month === month;
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+export function computeMonthlySummary(
+  transactions: Transaction[],
+  year: number,
+  month: number
+): MonthlySummary {
+  const monthTxns = getMonthTransactions(transactions, year, month);
+  let income = 0;
+  let needs = 0;
+  let wants = 0;
+  let savings = 0;
+  let investments = 0;
+
+  for (const t of monthTxns) {
+    if (t.type === 'income') income += t.amount;
+    else if (t.type === 'expense') {
+      if (t.expenseBucket === 'wants') wants += t.amount;
+      else needs += t.amount;
+    } else if (t.type === 'savings') savings += t.amount;
+    else if (t.type === 'investment') investments += t.amount;
+  }
+
+  const expenses = needs + wants;
+  const net = income - expenses - savings - investments;
+  const savingsAndInvestmentRate = income > 0 ? ((savings + investments) / income) * 100 : 0;
+
+  return {
+    year,
+    month,
+    income,
+    expenses,
+    needs,
+    wants,
+    savings,
+    investments,
+    net,
+    savingsAndInvestmentRate,
+    transactionCount: monthTxns.length,
+  };
+}
+
+export function computeYearlySummary(transactions: Transaction[], year: number): YearlySummary {
+  const months: MonthlySummary[] = [];
+  let totalIncome = 0;
+  let totalExpenses = 0;
+  let totalNeeds = 0;
+  let totalWants = 0;
+  let totalSavings = 0;
+  let totalInvestments = 0;
+  let transactionCount = 0;
+
+  for (let m = 0; m < 12; m++) {
+    const ms = computeMonthlySummary(transactions, year, m);
+    months.push(ms);
+    totalIncome += ms.income;
+    totalExpenses += ms.expenses;
+    totalNeeds += ms.needs;
+    totalWants += ms.wants;
+    totalSavings += ms.savings;
+    totalInvestments += ms.investments;
+    transactionCount += ms.transactionCount;
+  }
+
+  const totalNet = totalIncome - totalExpenses - totalSavings - totalInvestments;
+  const savingsAndInvestmentRate =
+    totalIncome > 0 ? ((totalSavings + totalInvestments) / totalIncome) * 100 : 0;
+
+  return {
+    year,
+    months,
+    totalIncome,
+    totalExpenses,
+    totalNeeds,
+    totalWants,
+    totalSavings,
+    totalInvestments,
+    totalNet,
+    savingsAndInvestmentRate,
+    transactionCount,
+  };
+}
+
+function csvCell(val: unknown): string {
+  let str = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = "'" + str;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function exportTransactionsCSV(
+  transactions: Transaction[],
+  currencyCode: CurrencyCode,
+  filenameSlug: string,
+  title: string
+): void {
+  const cur = CURRENCIES[currencyCode] || CURRENCIES.PHP;
+  const fmtNum = (n: number) => (cur.decimals === 0 ? Math.round(n) : Number(n.toFixed(2)));
+
+  const rows: Array<Array<string | number>> = [
+    [title, `Currency: ${cur.code}`, `Exported: ${new Date().toISOString().slice(0, 10)}`],
+    [],
+    ['Date', 'Type', 'Bucket', 'Category', 'Description', `Amount (${cur.code})`],
+  ];
+
+  const sorted = [...transactions].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  for (const t of sorted) {
+    rows.push([
+      t.date,
+      TYPE_META[t.type].label,
+      t.type === 'expense' ? (t.expenseBucket === 'wants' ? 'Variable Wants' : 'Fixed Needs') : '',
+      t.category,
+      t.description,
+      fmtNum(t.amount),
+    ]);
+  }
+
+  const csvContent = '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${filenameSlug}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export interface LedgerFlowBackup {
+  version: 2;
+  exportedAt: string;
+  budgetState: BudgetState;
+  transactions: Transaction[];
+}
+
+export function exportBackupJSON(budgetState: BudgetState, transactions: Transaction[]): void {
+  const payload: LedgerFlowBackup = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    budgetState,
+    transactions,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `ledgerflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

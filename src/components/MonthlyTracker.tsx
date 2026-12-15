@@ -1,0 +1,710 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  PiggyBank,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
+import type { ComputedMetrics, CurrencyCode } from '../types/budget';
+import { CURRENCIES, formatMoney, formatPct } from '../lib/budget';
+import type { ExpenseBucket, Transaction, TransactionType } from '../types/tracker';
+import {
+  CATEGORY_PRESETS,
+  DEFAULT_EXPENSE_BUCKET,
+  MONTH_NAMES,
+  TYPE_META,
+  computeMonthlySummary,
+  formatDateISO,
+  getMonthTransactions,
+} from '../lib/tracker';
+import { AnimatedNumber } from './AnimatedNumber';
+
+interface MonthlyTrackerProps {
+  transactions: Transaction[];
+  year: number;
+  month: number; // 0-11
+  currency: CurrencyCode;
+  budgetMetrics: ComputedMetrics;
+  onChangeMonth: (year: number, month: number) => void;
+  onChangeCurrency: (currency: CurrencyCode) => void;
+  onAddTransaction: (tx: Omit<Transaction, 'id'>) => void;
+  onDeleteTransaction: (id: string) => void;
+  onCopyFromLastMonth: () => void;
+  onLogFromBudgetPlan: () => void;
+  onLoadSampleYear: () => void;
+  onOpenYearly: () => void;
+}
+
+const FILTER_OPTIONS: Array<{ key: 'all' | TransactionType; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'expense', label: 'Expenses' },
+  { key: 'savings', label: 'Savings' },
+  { key: 'investment', label: 'Investments' },
+  { key: 'income', label: 'Income' },
+];
+
+export function MonthlyTracker({
+  transactions,
+  year,
+  month,
+  currency,
+  budgetMetrics,
+  onChangeMonth,
+  onChangeCurrency,
+  onAddTransaction,
+  onDeleteTransaction,
+  onCopyFromLastMonth,
+  onLogFromBudgetPlan,
+  onLoadSampleYear,
+  onOpenYearly,
+}: MonthlyTrackerProps) {
+  const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Quick-add form state
+  const [newType, setNewType] = useState<TransactionType>('expense');
+  const [newDate, setNewDate] = useState(() => {
+    const now = new Date();
+    const day = now.getFullYear() === year && now.getMonth() === month ? now.getDate() : 1;
+    return formatDateISO(year, month, day);
+  });
+  const [newCategory, setNewCategory] = useState(CATEGORY_PRESETS.expense[0]);
+  const [newBucket, setNewBucket] = useState<ExpenseBucket>('needs');
+  const [newDescription, setNewDescription] = useState('');
+  const [newAmount, setNewAmount] = useState('');
+
+  // Keep form date synced when user switches months
+  useEffect(() => {
+    const now = new Date();
+    const day = now.getFullYear() === year && now.getMonth() === month ? now.getDate() : 1;
+    setNewDate(formatDateISO(year, month, day));
+  }, [year, month]);
+
+  const handleTypeSelect = (t: TransactionType) => {
+    setNewType(t);
+    const defaultCat = CATEGORY_PRESETS[t][0];
+    setNewCategory(defaultCat);
+    if (t === 'expense') {
+      setNewBucket(DEFAULT_EXPENSE_BUCKET[defaultCat] || 'needs');
+    }
+  };
+
+  const handleCategoryChange = (cat: string) => {
+    setNewCategory(cat);
+    if (newType === 'expense' && DEFAULT_EXPENSE_BUCKET[cat]) {
+      setNewBucket(DEFAULT_EXPENSE_BUCKET[cat]);
+    }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const amt = Math.max(0, parseFloat(newAmount) || 0);
+    if (amt <= 0) return;
+    const desc = newDescription.trim() || newCategory;
+    onAddTransaction({
+      date: newDate,
+      type: newType,
+      category: newCategory,
+      expenseBucket: newType === 'expense' ? newBucket : undefined,
+      description: desc,
+      amount: amt,
+    });
+    setNewDescription('');
+    setNewAmount('');
+  };
+
+  const summary = useMemo(
+    () => computeMonthlySummary(transactions, year, month),
+    [transactions, year, month]
+  );
+
+  const monthTxns = useMemo(
+    () => getMonthTransactions(transactions, year, month),
+    [transactions, year, month]
+  );
+
+  const filteredTxns = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return monthTxns.filter((t) => {
+      if (typeFilter !== 'all' && t.type !== typeFilter) return false;
+      if (!q) return true;
+      return (
+        t.description.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.date.includes(q)
+      );
+    });
+  }, [monthTxns, typeFilter, searchQuery]);
+
+  const fmtMoney = useCallback((v: number) => formatMoney(v, currency), [currency]);
+  const fmtPct = useCallback((v: number) => formatPct(v), []);
+  const curSymbol = CURRENCIES[currency].symbol;
+
+  const goPrevMonth = () => {
+    if (month === 0) onChangeMonth(year - 1, 11);
+    else onChangeMonth(year, month - 1);
+  };
+
+  const goNextMonth = () => {
+    if (month === 11) onChangeMonth(year + 1, 0);
+    else onChangeMonth(year, month + 1);
+  };
+
+  const now = new Date();
+  const isCurrentMonth = now.getFullYear() === year && now.getMonth() === month;
+
+  // Budget vs Actual benchmarks (monthly planned amounts from Budget Planner)
+  const plannedExpenses = budgetMetrics.totalExpensesMonthly;
+  const plannedSavingsInv = budgetMetrics.totalsMonthly.savings;
+  const actualSavingsInv = summary.savings + summary.investments;
+  const expenseProgress = plannedExpenses > 0 ? (summary.expenses / plannedExpenses) * 100 : 0;
+  const savingsProgress = plannedSavingsInv > 0 ? (actualSavingsInv / plannedSavingsInv) * 100 : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Top Hero & Month Navigator */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              {MONTH_NAMES[month]} {year}
+            </h1>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60">
+              {summary.transactionCount} {summary.transactionCount === 1 ? 'entry' : 'entries'}
+            </span>
+          </div>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Track actual expenses, savings, and investments for the month and compare against your budget plan.
+          </p>
+        </div>
+
+        {/* Month Switcher + Currency */}
+        <div className="no-print flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 shadow-2xs">
+            <button
+              type="button"
+              onClick={goPrevMonth}
+              aria-label="Previous month"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <select
+              aria-label="Select month"
+              value={month}
+              onChange={(e) => onChangeMonth(year, Number(e.target.value))}
+              className="h-8 px-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
+            >
+              {MONTH_NAMES.map((mName, idx) => (
+                <option key={mName} value={idx} className="bg-white dark:bg-slate-900">
+                  {mName}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Select year"
+              value={year}
+              onChange={(e) => onChangeMonth(Number(e.target.value), month)}
+              className="h-8 px-1.5 text-xs sm:text-sm font-semibold num text-slate-700 dark:text-slate-300 bg-transparent focus:outline-none cursor-pointer"
+            >
+              {[year - 2, year - 1, year, year + 1, year + 2].map((y) => (
+                <option key={y} value={y} className="bg-white dark:bg-slate-900">
+                  {y}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={goNextMonth}
+              aria-label="Next month"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {!isCurrentMonth && (
+            <button
+              type="button"
+              onClick={() => onChangeMonth(now.getFullYear(), now.getMonth())}
+              className="h-10 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-xl transition-colors"
+            >
+              Today
+            </button>
+          )}
+
+          <div className="relative">
+            <select
+              aria-label="Currency"
+              value={currency}
+              onChange={(e) => onChangeCurrency(e.target.value as CurrencyCode)}
+              className="appearance-none h-10 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
+            >
+              {Object.values(CURRENCIES).map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+        </div>
+      </div>
+
+      {/* 4 Elevated KPI Cards with Tinted Icon Badges */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Income */}
+        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Income
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center border border-blue-100 dark:border-blue-900/60">
+              <Wallet className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+            <AnimatedNumber value={summary.income} format={fmtMoney} />
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+            Net left: <span className={summary.net < 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}>{formatMoney(summary.net, currency)}</span>
+          </p>
+        </div>
+
+        {/* Expenses */}
+        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Expenses
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center border border-rose-100 dark:border-rose-900/60">
+              <ArrowDownRight className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+            <AnimatedNumber value={summary.expenses} format={fmtMoney} />
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+            Needs {formatMoney(summary.needs, currency)} · Wants {formatMoney(summary.wants, currency)}
+          </p>
+        </div>
+
+        {/* Savings */}
+        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Savings
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center border border-emerald-100 dark:border-emerald-900/60">
+              <PiggyBank className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-emerald-600 dark:text-emerald-400 truncate">
+            <AnimatedNumber value={summary.savings} format={fmtMoney} />
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+            Emergency &amp; sinking funds
+          </p>
+        </div>
+
+        {/* Investments */}
+        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Investments
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 inline-flex items-center justify-center border border-violet-100 dark:border-violet-900/60">
+              <TrendingUp className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-violet-600 dark:text-violet-400 truncate">
+            <AnimatedNumber value={summary.investments} format={fmtMoney} />
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+            Save + Invest rate:{' '}
+            <span className="font-semibold text-slate-700 dark:text-slate-200">
+              <AnimatedNumber value={summary.savingsAndInvestmentRate} format={fmtPct} />
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Actual vs. Budget Plan Progress Strip */}
+      {(plannedExpenses > 0 || plannedSavingsInv > 0) && (
+        <div className="fintech-card rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                Actual Expenses vs. Monthly Budget Plan
+              </span>
+              <span className="num text-slate-600 dark:text-slate-400">
+                <strong className={expenseProgress > 100 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-slate-100'}>
+                  {formatMoney(summary.expenses, currency)}
+                </strong>{' '}
+                / {formatMoney(plannedExpenses, currency)} ({formatPct(expenseProgress)})
+              </span>
+            </div>
+            <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <motion.div
+                initial={false}
+                animate={{ width: `${Math.min(100, Math.max(0, expenseProgress))}%` }}
+                transition={{ type: 'spring', stiffness: 180, damping: 26 }}
+                className={`h-full rounded-full ${
+                  expenseProgress > 100
+                    ? 'bg-rose-500'
+                    : expenseProgress > 85
+                      ? 'bg-amber-500'
+                      : 'bg-blue-600'
+                }`}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                Savings + Investments vs. Monthly Goal
+              </span>
+              <span className="num text-slate-600 dark:text-slate-400">
+                <strong className="text-emerald-600 dark:text-emerald-400">
+                  {formatMoney(actualSavingsInv, currency)}
+                </strong>{' '}
+                / {formatMoney(plannedSavingsInv, currency)} ({formatPct(savingsProgress)})
+              </span>
+            </div>
+            <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <motion.div
+                initial={false}
+                animate={{ width: `${Math.min(100, Math.max(0, savingsProgress))}%` }}
+                transition={{ type: 'spring', stiffness: 180, damping: 26 }}
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-violet-500"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick-Add Transaction Card */}
+      <form
+        onSubmit={handleSubmit}
+        className="no-print fintech-card rounded-2xl p-5 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Log Transaction
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Record an expense, savings deposit, investment, or income for {MONTH_NAMES[month]} {year}.
+            </p>
+          </div>
+
+          {/* Type Selector Pills */}
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl self-start sm:self-auto">
+            {(['expense', 'savings', 'investment', 'income'] as TransactionType[]).map((t) => {
+              const active = newType === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => handleTypeSelect(t)}
+                  className={`relative px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                    active
+                      ? 'text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="add-type-pill"
+                      transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white dark:bg-slate-900 shadow-2xs"
+                    />
+                  )}
+                  <span className="relative z-10">{TYPE_META[t].label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div className="sm:col-span-2 space-y-1">
+            <label htmlFor="tx-date" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Date
+            </label>
+            <input
+              id="tx-date"
+              type="date"
+              value={newDate}
+              onChange={(e) => setNewDate(e.target.value)}
+              required
+              className="num w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+
+          <div className={newType === 'expense' ? 'sm:col-span-3 space-y-1' : 'sm:col-span-3 space-y-1'}>
+            <label htmlFor="tx-category" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Category
+            </label>
+            <select
+              id="tx-category"
+              value={newCategory}
+              onChange={(e) => handleCategoryChange(e.target.value)}
+              className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              {CATEGORY_PRESETS[newType].map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {newType === 'expense' && (
+            <div className="sm:col-span-1 space-y-1">
+              <label htmlFor="tx-bucket" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                Bucket
+              </label>
+              <select
+                id="tx-bucket"
+                value={newBucket}
+                onChange={(e) => setNewBucket(e.target.value as ExpenseBucket)}
+                className="w-full h-10 px-2 text-xs font-medium text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="needs">Need</option>
+                <option value="wants">Want</option>
+              </select>
+            </div>
+          )}
+
+          <div className={newType === 'expense' ? 'sm:col-span-3 space-y-1' : 'sm:col-span-4 space-y-1'}>
+            <label htmlFor="tx-desc" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Description
+            </label>
+            <input
+              id="tx-desc"
+              type="text"
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              placeholder={
+                newType === 'investment'
+                  ? 'e.g., S&P 500 ETF, MP2 deposit'
+                  : newType === 'savings'
+                    ? 'e.g., Emergency fund transfer'
+                    : newType === 'income'
+                      ? 'e.g., Monthly salary, client invoice'
+                      : 'e.g., Groceries, Rent, Coffee'
+              }
+              maxLength={80}
+              className="w-full h-10 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900"
+            />
+          </div>
+
+          <div className="sm:col-span-2 space-y-1">
+            <label htmlFor="tx-amount" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Amount ({curSymbol})
+            </label>
+            <input
+              id="tx-amount"
+              type="number"
+              min="0.01"
+              step="any"
+              value={newAmount}
+              onChange={(e) => setNewAmount(e.target.value)}
+              placeholder="0.00"
+              required
+              className="num w-full h-10 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-right"
+            />
+          </div>
+
+          <div className="sm:col-span-1">
+            <button
+              type="submit"
+              className="w-full h-10 px-3 inline-flex items-center justify-center gap-1 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs shadow-blue-600/20 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="sm:hidden lg:inline">Add</span>
+            </button>
+          </div>
+        </div>
+
+        {/* One-Click Monthly Helpers */}
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onCopyFromLastMonth}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <Copy className="w-3.5 h-3.5 text-slate-500" />
+              <span>Copy from Last Month</span>
+            </button>
+            <button
+              type="button"
+              onClick={onLogFromBudgetPlan}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+              <span>Log from Budget Plan</span>
+            </button>
+            <button
+              type="button"
+              onClick={onLoadSampleYear}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors"
+            >
+              <span>Reset Sample Year</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenYearly}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+          >
+            <span>See {year} Full-Year Overview</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </form>
+
+      {/* Monthly Transaction Ledger */}
+      <div className="fintech-card rounded-2xl overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {/* Spring-Animated Filter Pills */}
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl overflow-x-auto">
+            {FILTER_OPTIONS.map((opt) => {
+              const active = typeFilter === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setTypeFilter(opt.key)}
+                  className={`relative px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                    active
+                      ? 'text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="ledger-filter-pill"
+                      transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white dark:bg-slate-900 shadow-2xs"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full md:w-64">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search entries..."
+              className="w-full h-9 pl-9 pr-3 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+        </div>
+
+        <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          {filteredTxns.length === 0 ? (
+            <div className="py-12 px-4 text-center space-y-2">
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                {monthTxns.length === 0
+                  ? `No transactions logged for ${MONTH_NAMES[month]} ${year} yet.`
+                  : 'No transactions match your current filter.'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {monthTxns.length === 0
+                  ? 'Add an entry above, copy from last month, or populate directly from your Budget Plan.'
+                  : 'Try clearing the search query or switching to "All".'}
+              </p>
+            </div>
+          ) : (
+            <AnimatePresence initial={false}>
+              {filteredTxns.map((tx) => {
+                const meta = TYPE_META[tx.type];
+                const amountTone =
+                  tx.type === 'income'
+                    ? 'text-slate-900 dark:text-slate-100'
+                    : tx.type === 'savings'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : tx.type === 'investment'
+                        ? 'text-violet-600 dark:text-violet-400'
+                        : 'text-rose-600 dark:text-rose-400';
+                const prefix = tx.type === 'income' ? '+' : '-';
+
+                return (
+                  <motion.div
+                    key={tx.id}
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/35 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="num text-xs font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 w-20">
+                          {tx.date}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              {tx.description}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                            >
+                              {meta.label}
+                              {tx.type === 'expense' && tx.expenseBucket
+                                ? ` · ${tx.expenseBucket === 'needs' ? 'Need' : 'Want'}`
+                                : ''}
+                            </span>
+                          </div>
+                          <span className="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {tx.category}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className={`num text-sm sm:text-base font-bold whitespace-nowrap ${amountTone}`}>
+                          {prefix}
+                          {formatMoney(tx.amount, currency)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteTransaction(tx.id)}
+                          aria-label={`Delete ${tx.description}`}
+                          className="no-print h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
