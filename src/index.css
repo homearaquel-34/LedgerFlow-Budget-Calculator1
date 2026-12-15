@@ -220,6 +220,12 @@
   transform: scale(0.96);
 }
 
+/* Unified Apple-Glass Select Control (clean single native arrow, crisp vertical alignment) */
+.apple-select {
+  padding-right: 0.75rem;
+  line-height: 1.3;
+}
+
 /* Accessible, high-precision range sliders for What-If simulation */
 input[type='range'].whatif-slider {
   -webkit-appearance: none;

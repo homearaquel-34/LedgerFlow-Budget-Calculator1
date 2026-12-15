@@ -10,7 +10,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { CurrencyCode } from '../types/budget';
-import { formatMoney, formatPct } from '../lib/budget';
+import { CURRENCIES, formatMoney, formatPct } from '../lib/budget';
 import type { Transaction } from '../types/tracker';
 import { MONTH_NAMES, MONTH_SHORT, computeYearlySummary, computeYearlyTopCategories } from '../lib/tracker';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -52,6 +52,20 @@ export function YearlyOverview({
     }
     return Math.max(max, 1);
   }, [yearly]);
+
+  const formatCompactTick = useCallback(
+    (val: number) => {
+      const sym = CURRENCIES[currency]?.symbol || '₱';
+      if (val >= 1_000_000) return `${sym}${(val / 1_000_000).toFixed(1)}M`;
+      if (val >= 1_000) return `${sym}${Math.round(val / 1_000)}k`;
+      return `${sym}${Math.round(val)}`;
+    },
+    [currency]
+  );
+
+  const now = new Date();
+  const isCurrentYear = now.getFullYear() === year;
+  const currentMonthIdx = now.getMonth();
 
   const activeMonthsCount = yearly.months.filter((m) => m.transactionCount > 0).length;
   const inspectedMonth = hoveredMonth !== null ? yearly.months[hoveredMonth] : null;
@@ -300,85 +314,115 @@ export function YearlyOverview({
           </div>
         </div>
 
-        {/* 12 Month Columns */}
+        {/* 12 Month Columns with Horizontal Scale Gridlines & Floating Glass Tooltip */}
         <div className="overflow-x-auto pb-1">
-          <div
-            className="grid grid-cols-12 gap-2 min-w-[640px] pt-2"
-            onMouseLeave={() => setHoveredMonth(null)}
-          >
-            {yearly.months.map((m, idx) => {
-              const incomeH = (m.income / maxMonthlyBar) * 100;
-              const expensesH = (m.expenses / maxMonthlyBar) * 100;
-              const savingsH = (m.savings / maxMonthlyBar) * 100;
-              const investmentsH = (m.investments / maxMonthlyBar) * 100;
-              const isHovered = hoveredMonth === idx;
-              const hasData = m.transactionCount > 0;
+          <div className="relative min-w-[680px] pl-12 pt-10">
+            {/* Y-Axis Horizontal Gridlines & Scale Ticks */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 right-0 top-12 h-44 flex flex-col justify-between"
+            >
+              {[1, 0.5, 0].map((ratio) => (
+                <div key={ratio} className="flex items-center gap-2">
+                  <span className="num text-[10px] font-medium text-slate-400 dark:text-slate-500 w-10 text-right shrink-0">
+                    {formatCompactTick(maxMonthlyBar * ratio)}
+                  </span>
+                  <div className="flex-1 border-t border-dashed border-slate-200/90 dark:border-slate-800/90" />
+                </div>
+              ))}
+            </div>
 
-              return (
-                <button
-                  key={m.month}
-                  type="button"
-                  onMouseEnter={() => setHoveredMonth(idx)}
-                  onFocus={() => setHoveredMonth(idx)}
-                  onClick={() => onSelectMonth(year, idx)}
-                  aria-label={`Open ${MONTH_NAMES[idx]} ${year} in Monthly Tracker`}
-                  className={`group flex flex-col items-center gap-2 p-2 rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
-                    isHovered
-                      ? 'bg-slate-100/90 dark:bg-slate-800/70'
-                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                  }`}
-                >
-                  {/* Bar Plot Area */}
-                  <div className="h-44 w-full flex items-end justify-center gap-1 px-0.5">
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: hasData ? `${Math.max(incomeH, m.income > 0 ? 3 : 0)}%` : '2%' }}
-                      transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 }}
-                      className={`w-2.5 rounded-t-sm ${
-                        hasData ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-200 dark:bg-slate-800'
-                      }`}
-                    />
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: hasData ? `${Math.max(expensesH, m.expenses > 0 ? 3 : 0)}%` : '2%' }}
-                      transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 + 0.02 }}
-                      className={`w-2.5 rounded-t-sm ${
-                        hasData ? 'bg-rose-500 dark:bg-rose-500' : 'bg-slate-200 dark:bg-slate-800'
-                      }`}
-                    />
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: hasData ? `${Math.max(savingsH, m.savings > 0 ? 3 : 0)}%` : '2%' }}
-                      transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 + 0.04 }}
-                      className={`w-2.5 rounded-t-sm ${
-                        hasData ? 'bg-emerald-500 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'
-                      }`}
-                    />
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: hasData ? `${Math.max(investmentsH, m.investments > 0 ? 3 : 0)}%` : '2%' }}
-                      transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 + 0.06 }}
-                      className={`w-2.5 rounded-t-sm ${
-                        hasData ? 'bg-violet-500 dark:bg-violet-500' : 'bg-slate-200 dark:bg-slate-800'
-                      }`}
-                    />
-                  </div>
+            <div
+              className="relative z-10 grid grid-cols-12 gap-1.5 pt-2"
+              onMouseLeave={() => setHoveredMonth(null)}
+            >
+              {yearly.months.map((m, idx) => {
+                const incomeH = (m.income / maxMonthlyBar) * 100;
+                const expensesH = (m.expenses / maxMonthlyBar) * 100;
+                const savingsH = (m.savings / maxMonthlyBar) * 100;
+                const investmentsH = (m.investments / maxMonthlyBar) * 100;
+                const isHovered = hoveredMonth === idx;
+                const isCurrent = isCurrentYear && currentMonthIdx === idx;
+                const hasData = m.transactionCount > 0;
 
-                  {/* Month Label */}
-                  <span
-                    className={`text-xs font-semibold transition-colors ${
+                return (
+                  <button
+                    key={m.month}
+                    type="button"
+                    onMouseEnter={() => setHoveredMonth(idx)}
+                    onFocus={() => setHoveredMonth(idx)}
+                    onClick={() => onSelectMonth(year, idx)}
+                    aria-label={`Open ${MONTH_NAMES[idx]} ${year} in Monthly Tracker`}
+                    className={`group relative flex flex-col items-center gap-2 p-2 rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 cursor-pointer ${
                       isHovered
-                        ? 'text-blue-600 dark:text-blue-400'
-                        : hasData
-                          ? 'text-slate-700 dark:text-slate-200'
-                          : 'text-slate-400 dark:text-slate-600'
+                        ? 'bg-white/75 dark:bg-white/[0.08] shadow-xs'
+                        : isCurrent
+                          ? 'bg-blue-50/40 dark:bg-blue-950/20'
+                          : 'hover:bg-white/50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
-                    {MONTH_SHORT[idx]}
-                  </span>
-                </button>
-              );
-            })}
+                    {/* Floating Liquid Glass Mini Tooltip on Hover */}
+                    {isHovered && (
+                      <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap rounded-lg px-2.5 py-1 text-[10px] font-bold num text-slate-900 dark:text-white bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-white/15 shadow-md">
+                        {MONTH_SHORT[idx]} Net: {formatMoney(m.net, currency)}
+                      </div>
+                    )}
+
+                    {/* Bar Plot Area */}
+                    <div className="h-44 w-full flex items-end justify-center gap-1 px-0.5">
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: hasData ? `${Math.max(incomeH, m.income > 0 ? 3 : 0)}%` : '2%' }}
+                        transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 }}
+                        className={`w-2.5 rounded-t-sm ${
+                          hasData ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-200 dark:bg-slate-800'
+                        }`}
+                      />
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: hasData ? `${Math.max(expensesH, m.expenses > 0 ? 3 : 0)}%` : '2%' }}
+                        transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 + 0.02 }}
+                        className={`w-2.5 rounded-t-sm ${
+                          hasData ? 'bg-rose-500 dark:bg-rose-500' : 'bg-slate-200 dark:bg-slate-800'
+                        }`}
+                      />
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: hasData ? `${Math.max(savingsH, m.savings > 0 ? 3 : 0)}%` : '2%' }}
+                        transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 + 0.04 }}
+                        className={`w-2.5 rounded-t-sm ${
+                          hasData ? 'bg-emerald-500 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'
+                        }`}
+                      />
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: hasData ? `${Math.max(investmentsH, m.investments > 0 ? 3 : 0)}%` : '2%' }}
+                        transition={{ type: 'spring', stiffness: 220, damping: 26, delay: idx * 0.02 + 0.06 }}
+                        className={`w-2.5 rounded-t-sm ${
+                          hasData ? 'bg-violet-500 dark:bg-violet-500' : 'bg-slate-200 dark:bg-slate-800'
+                        }`}
+                      />
+                    </div>
+
+                    {/* Month Label */}
+                    <span
+                      className={`text-xs font-semibold flex items-center gap-1 transition-colors ${
+                        isHovered || isCurrent
+                          ? 'text-blue-600 dark:text-blue-400'
+                          : hasData
+                            ? 'text-slate-700 dark:text-slate-200'
+                            : 'text-slate-400 dark:text-slate-600'
+                      }`}
+                    >
+                      {MONTH_SHORT[idx]}
+                      {isCurrent && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

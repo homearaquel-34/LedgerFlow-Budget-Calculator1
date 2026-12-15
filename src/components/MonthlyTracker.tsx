@@ -4,7 +4,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { ComputedMetrics, CurrencyCode } from '../types/budget';
 import { CURRENCIES, formatMoney, formatPct } from '../lib/budget';
+import { getCategoryVisual } from '../lib/categoryIcons';
 import type {
   CustomCategoriesMap,
   ExpenseBucket,
@@ -282,7 +282,7 @@ export function MonthlyTracker({
               aria-label="Select month"
               value={month}
               onChange={(e) => onChangeMonth(year, Number(e.target.value))}
-              className="h-8 px-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
+              className="apple-select h-8 pl-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
             >
               {MONTH_NAMES.map((mName, idx) => (
                 <option key={mName} value={idx} className="bg-white dark:bg-slate-900">
@@ -294,7 +294,7 @@ export function MonthlyTracker({
               aria-label="Select year"
               value={year}
               onChange={(e) => onChangeMonth(Number(e.target.value), month)}
-              className="h-8 px-1.5 text-xs sm:text-sm font-semibold num text-slate-700 dark:text-slate-300 bg-transparent focus:outline-none cursor-pointer"
+              className="apple-select h-8 pl-1.5 text-xs sm:text-sm font-semibold num text-slate-700 dark:text-slate-300 bg-transparent focus:outline-none cursor-pointer"
             >
               {[year - 2, year - 1, year, year + 1, year + 2].map((y) => (
                 <option key={y} value={y} className="bg-white dark:bg-slate-900">
@@ -322,21 +322,18 @@ export function MonthlyTracker({
             </button>
           )}
 
-          <div className="relative">
-            <select
-              aria-label="Currency"
-              value={currency}
-              onChange={(e) => onChangeCurrency(e.target.value as CurrencyCode)}
-              className="appearance-none h-10 py-0 leading-10 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
-            >
-              {Object.values(CURRENCIES).map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <select
+            aria-label="Currency"
+            value={currency}
+            onChange={(e) => onChangeCurrency(e.target.value as CurrencyCode)}
+            className="apple-select h-10 pl-3 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer shadow-2xs"
+          >
+            {Object.values(CURRENCIES).map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -616,7 +613,7 @@ export function MonthlyTracker({
                 id="tx-category"
                 value={newCategory}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="apple-select w-full h-10 pl-3 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
               >
                 {activeCategoryOptions.map((cat) => (
                   <option key={cat} value={cat}>
@@ -637,7 +634,7 @@ export function MonthlyTracker({
                 id="tx-bucket"
                 value={newBucket}
                 onChange={(e) => setNewBucket(e.target.value as ExpenseBucket)}
-                className="w-full h-10 px-2 text-xs font-medium text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="apple-select w-full h-10 pl-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
               >
                 <option value="needs">Need</option>
                 <option value="wants">Want</option>
@@ -966,56 +963,69 @@ export function MonthlyTracker({
                         </div>
                       </div>
                     ) : (
-                      <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/35 transition-colors">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="num text-xs font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 w-20">
-                            {formatTransactionDate(tx)}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                                {tx.description}
-                              </span>
+                      (() => {
+                        const visual = getCategoryVisual(tx.category, tx.type);
+                        const CatIcon = visual.icon;
+                        return (
+                          <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-white/60 dark:hover:bg-white/[0.04] transition-colors">
+                            <div className="flex items-center gap-3 min-w-0">
                               <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                                aria-hidden="true"
+                                className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center shrink-0 ${visual.bgClass}`}
                               >
-                                {meta.label}
-                                {tx.type === 'expense' && tx.expenseBucket
-                                  ? ` · ${tx.expenseBucket === 'needs' ? 'Need' : 'Want'}`
-                                  : ''}
+                                <CatIcon className="w-4 h-4" />
                               </span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                    {tx.description}
+                                  </span>
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                                  >
+                                    {meta.label}
+                                    {tx.type === 'expense' && tx.expenseBucket
+                                      ? ` · ${tx.expenseBucket === 'needs' ? 'Need' : 'Want'}`
+                                      : ''}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                  <span className="num text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                                    {formatTransactionDate(tx)}
+                                  </span>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="truncate">{tx.category}</span>
+                                </div>
+                              </div>
                             </div>
-                            <span className="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                              {tx.category}
-                            </span>
-                          </div>
-                        </div>
 
-                        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                          <span className={`num text-sm sm:text-base font-bold whitespace-nowrap mr-1 ${amountTone}`}>
-                            {prefix}
-                            {formatMoney(tx.amount, currency)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => startEditing(tx)}
-                            aria-label={`Edit ${tx.description}`}
-                            title="Edit entry"
-                            className="no-print apple-tap h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteTransaction(tx.id)}
-                            aria-label={`Delete ${tx.description}`}
-                            title="Delete entry"
-                            className="no-print apple-tap h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
+                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                              <span className={`num text-sm sm:text-base font-bold whitespace-nowrap mr-1 ${amountTone}`}>
+                                {prefix}
+                                {formatMoney(tx.amount, currency)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => startEditing(tx)}
+                                aria-label={`Edit ${tx.description}`}
+                                title="Edit entry"
+                                className="no-print apple-tap h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteTransaction(tx.id)}
+                                aria-label={`Delete ${tx.description}`}
+                                title="Delete entry"
+                                className="no-print apple-tap h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()
                     )}
                   </motion.div>
                 );

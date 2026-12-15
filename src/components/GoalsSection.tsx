@@ -156,7 +156,7 @@ export function GoalsSection({
               setLinkedType(e.target.value as GoalLinkType);
               setLinkedCategory('all');
             }}
-            className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="apple-select w-full h-10 pl-3 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
           >
             <option value="savings">Savings</option>
             <option value="investment">Investments</option>
@@ -172,7 +172,7 @@ export function GoalsSection({
             id="goal-cat"
             value={linkedCategory}
             onChange={(e) => setLinkedCategory(e.target.value)}
-            className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="apple-select w-full h-10 pl-3 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
           >
             <option value="all">All matching entries</option>
             {availableCategories.map((cat) => (

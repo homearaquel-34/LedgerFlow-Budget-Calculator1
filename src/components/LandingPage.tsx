@@ -459,22 +459,35 @@ export function LandingPage({
           </div>
         </motion.div>
 
-        {/* 3 Floating Interactive Workspace Preview Cards */}
+        {/* 3 Floating Interactive Workspace Preview Cards with Crisp Dark-Mode Contrast & Mini Visuals */}
         <motion.div
           style={prefersReducedMotion ? undefined : { x: cardsX, y: cardsY }}
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-12 w-full max-w-4xl grid grid-cols-1 sm:grid-cols-3 gap-4"
+          transition={{ duration: 0.35, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-10 w-full max-w-4xl grid grid-cols-1 sm:grid-cols-3 gap-4"
         >
-          {previewCards.map((card) => {
+          {previewCards.map((card, idx) => {
             const Icon = card.icon;
+            const miniBars =
+              idx === 0
+                ? [52, 74, 62, 88, 70]
+                : idx === 1
+                  ? [38, 56, 48, 72, 65, 92]
+                  : [64, 42, 80, 58, 76];
+            const barColor =
+              idx === 0
+                ? 'bg-blue-500/70 dark:bg-blue-400/80'
+                : idx === 1
+                  ? 'bg-emerald-500/70 dark:bg-emerald-400/80'
+                  : 'bg-violet-500/70 dark:bg-violet-400/80';
+
             return (
               <button
                 key={card.tab}
                 type="button"
                 onClick={(e) => triggerLaunch(e, card.tab)}
-                className="fintech-card fintech-card-hover text-left rounded-2xl p-4 sm:p-5 backdrop-blur-md bg-white/85 dark:bg-slate-900/75 flex flex-col justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="apple-tap fintech-card fintech-card-hover text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 dark:!border-white/18 dark:!bg-slate-900/75"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
@@ -482,15 +495,27 @@ export function LandingPage({
                   >
                     <Icon className="w-4 h-4" />
                   </span>
-                  <span className="num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span className="num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100/90 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-white/10">
                     {card.stat}
                   </span>
                 </div>
+
+                {/* Subtle Mini Spark-Bar Visual */}
+                <div className="h-7 flex items-end gap-1 pt-1" aria-hidden="true">
+                  {miniBars.map((h, i) => (
+                    <span
+                      key={i}
+                      style={{ height: `${h}%` }}
+                      className={`flex-1 rounded-t-xs ${barColor}`}
+                    />
+                  ))}
+                </div>
+
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                     {card.title}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     {card.subtitle}
                   </p>
                 </div>

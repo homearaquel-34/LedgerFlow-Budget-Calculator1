@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { ChevronDown, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import type {
   BudgetMode,
   BudgetState,
@@ -56,6 +56,7 @@ import {
 } from './lib/sound';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { LandingPage } from './components/LandingPage';
 import { BanknoteBackground } from './components/BanknoteBackground';
 import { MonthlyTracker } from './components/MonthlyTracker';
@@ -660,7 +661,7 @@ export default function App() {
                 onImportBackup={handleImportBackup}
               />
 
-              <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
+              <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-8 space-y-6 flex-1">
           {/* Global Feedback Toast Banner (with optional One-Click Undo) */}
           <AnimatePresence>
             {toast && (
@@ -946,23 +947,20 @@ export default function App() {
                         >
                           Currency
                         </label>
-                        <div className="relative">
-                          <select
-                            id="currency-select"
-                            value={state.currency}
-                            onChange={(e) =>
-                              setState((prev) => ({ ...prev, currency: e.target.value as CurrencyCode }))
-                            }
-                            className="appearance-none w-full h-[46px] py-0 leading-[46px] pl-3 pr-9 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 cursor-pointer"
-                          >
-                            {Object.values(CURRENCIES).map((c) => (
-                              <option key={c.code} value={c.code}>
-                                {c.label}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        </div>
+                        <select
+                          id="currency-select"
+                          value={state.currency}
+                          onChange={(e) =>
+                            setState((prev) => ({ ...prev, currency: e.target.value as CurrencyCode }))
+                          }
+                          className="apple-select w-full h-[46px] pl-3 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 cursor-pointer"
+                        >
+                          {Object.values(CURRENCIES).map((c) => (
+                            <option key={c.code} value={c.code}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
@@ -1028,7 +1026,7 @@ export default function App() {
           </AnimatePresence>
               </main>
 
-              <footer className="no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 mt-12">
+              <footer className="no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 mt-12 pb-20 lg:pb-0">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
                   <p>LedgerFlow · Monthly &amp; Yearly Expense, Savings &amp; Investment Tracker · Auto-saved locally.</p>
                   <div className="flex items-center gap-4">
@@ -1067,6 +1065,8 @@ export default function App() {
                 </div>
               </footer>
             </div>
+
+            <MobileBottomNav activeTab={activeTab} onSelectTab={handleSelectTab} />
           </motion.div>
         )}
       </AnimatePresence>
