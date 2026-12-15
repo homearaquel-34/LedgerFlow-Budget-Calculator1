@@ -1,12 +1,9 @@
 import { useRef } from 'react';
-import { motion } from 'motion/react';
 import {
-  BarChart3,
-  Calculator,
-  CalendarDays,
   Download,
   HardDriveDownload,
   HardDriveUpload,
+  Menu,
   Moon,
   Sun,
 } from 'lucide-react';
@@ -14,7 +11,7 @@ import type { WorkspaceTab } from '../types/tracker';
 
 interface HeaderProps {
   activeTab: WorkspaceTab;
-  onSelectTab: (tab: WorkspaceTab) => void;
+  onOpenMobileMenu: () => void;
   onOpenLanding: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -23,15 +20,16 @@ interface HeaderProps {
   onImportBackup: (file: File) => void;
 }
 
-const TABS: Array<{ key: WorkspaceTab; label: string; shortLabel: string; icon: typeof CalendarDays }> = [
-  { key: 'monthly', label: 'Monthly Tracker', shortLabel: 'Monthly', icon: CalendarDays },
-  { key: 'yearly', label: 'Yearly Overview', shortLabel: 'Yearly', icon: BarChart3 },
-  { key: 'planner', label: 'Budget Planner', shortLabel: 'Planner', icon: Calculator },
-];
+const TAB_TITLES: Record<WorkspaceTab, string> = {
+  monthly: 'Monthly Tracker',
+  yearly: 'Yearly Overview',
+  planner: 'Budget Planner',
+  guide: 'User Guide',
+};
 
 export function Header({
   activeTab,
-  onSelectTab,
+  onOpenMobileMenu,
   onOpenLanding,
   theme,
   onToggleTheme,
@@ -42,63 +40,50 @@ export function Header({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <header className="no-print sticky top-0 z-30 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+    <header className="no-print sticky top-0 z-20 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand Wordmark (returns to Landing Page) */}
-        <button
-          type="button"
-          onClick={onOpenLanding}
-          title="Back to Welcome Page"
-          className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 rounded cursor-pointer"
-        >
-          <span
-            aria-hidden="true"
-            className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-600 text-white inline-flex items-center justify-center shadow-sm shadow-blue-600/25"
+        {/* Left: Mobile Menu + Brand / Desktop Workspace Breadcrumb */}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open sidebar navigation"
+            className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 17l5-5 4 4 7-8" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 8h4v4" />
-            </svg>
-          </span>
-          <span className="hidden sm:inline">LedgerFlow</span>
-        </button>
+            <Menu className="w-4 h-4" />
+          </button>
 
-        {/* Spring-Animated Sliding Workspace Tabs */}
-        <nav
-          aria-label="Primary workspaces"
-          className="flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800"
-        >
-          {TABS.map((tab) => {
-            const active = activeTab === tab.key;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => onSelectTab(tab.key)}
-                aria-current={active ? 'page' : undefined}
-                className={`relative px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-blue-600 ${
-                  active
-                    ? 'text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="workspace-tab-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-xs border border-slate-200/70 dark:border-slate-700/70"
-                  />
-                )}
-                <Icon className="relative z-10 w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="relative z-10 hidden md:inline">{tab.label}</span>
-                <span className="relative z-10 md:hidden">{tab.shortLabel}</span>
-              </button>
-            );
-          })}
-        </nav>
+          {/* Mobile Brand Wordmark */}
+          <button
+            type="button"
+            onClick={onOpenLanding}
+            className="lg:hidden inline-flex items-center gap-2 text-base font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap"
+          >
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white inline-flex items-center justify-center shadow-xs"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 17l5-5 4 4 7-8" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16 8h4v4" />
+              </svg>
+            </span>
+            <span>LedgerFlow</span>
+          </button>
 
-        {/* Actions: Backup, Restore, Theme, Export CSV */}
+          {/* Desktop Workspace Breadcrumb */}
+          <div className="hidden lg:flex items-center gap-2 text-sm">
+            <span className="text-slate-400 dark:text-slate-500 font-medium">LedgerFlow</span>
+            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+              /
+            </span>
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              {TAB_TITLES[activeTab]}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Backup, Restore, Theme, Export CSV */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <input
             ref={fileInputRef}

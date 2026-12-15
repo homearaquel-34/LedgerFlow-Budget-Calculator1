@@ -1,4 +1,4 @@
-export type WorkspaceTab = 'monthly' | 'yearly' | 'planner';
+export type WorkspaceTab = 'monthly' | 'yearly' | 'planner' | 'guide';
 
 export type TransactionType = 'income' | 'expense' | 'savings' | 'investment';
 

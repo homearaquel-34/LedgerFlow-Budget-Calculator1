@@ -36,9 +36,11 @@ import {
   saveTransactions,
 } from './lib/tracker';
 import { Header } from './components/Header';
+import { Sidebar } from './components/Sidebar';
 import { LandingPage } from './components/LandingPage';
 import { MonthlyTracker } from './components/MonthlyTracker';
 import { YearlyOverview } from './components/YearlyOverview';
+import { UserGuide } from './components/UserGuide';
 import { KpiSummary } from './components/KpiSummary';
 import { ModeAndCharts } from './components/ModeAndCharts';
 import { IncomeSection } from './components/IncomeSection';
@@ -80,6 +82,8 @@ export default function App() {
   const now = new Date();
   const [showLanding, setShowLanding] = useState<boolean>(getInitialShowLanding);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('monthly');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth());
 
@@ -486,20 +490,31 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="min-h-screen fintech-ambient bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
+            className="min-h-screen flex fintech-ambient bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
           >
-            <Header
+            <Sidebar
               activeTab={activeTab}
               onSelectTab={setActiveTab}
               onOpenLanding={() => setShowLanding(true)}
-              theme={theme}
-              onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              onExportCSV={handleExportCSV}
-              onExportBackup={handleExportBackup}
-              onImportBackup={handleImportBackup}
+              collapsed={sidebarCollapsed}
+              onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+              mobileOpen={mobileSidebarOpen}
+              onCloseMobile={() => setMobileSidebarOpen(false)}
             />
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+            <div className="flex-1 min-w-0 flex flex-col">
+              <Header
+                activeTab={activeTab}
+                onOpenMobileMenu={() => setMobileSidebarOpen(true)}
+                onOpenLanding={() => setShowLanding(true)}
+                theme={theme}
+                onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                onExportCSV={handleExportCSV}
+                onExportBackup={handleExportBackup}
+                onImportBackup={handleImportBackup}
+              />
+
+              <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
           {/* Global Feedback Toast Banner */}
           <AnimatePresence>
             {toastMessage && (
@@ -816,39 +831,63 @@ export default function App() {
                 <PrintLedger state={state} metrics={metrics} />
               </motion.div>
             )}
-          </AnimatePresence>
-        </main>
 
-        <footer className="no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 mt-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-            <p>LedgerFlow · Monthly &amp; Yearly Expense, Savings &amp; Investment Tracker · Auto-saved locally.</p>
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+            {activeTab === 'guide' && (
+              <motion.div
+                key="guide"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               >
-                Backup JSON
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={handleExportCSV}
-                className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
-              >
-                Download CSV
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
-              >
-                Print Summary
-              </button>
+                <UserGuide
+                  onNavigate={setActiveTab}
+                  onExportBackup={handleExportBackup}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+              </main>
+
+              <footer className="no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 mt-12">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+                  <p>LedgerFlow · Monthly &amp; Yearly Expense, Savings &amp; Investment Tracker · Auto-saved locally.</p>
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('guide')}
+                      className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                    >
+                      User Guide
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={handleExportBackup}
+                      className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                    >
+                      Backup JSON
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={handleExportCSV}
+                      className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                    >
+                      Download CSV
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                    >
+                      Print Summary
+                    </button>
+                  </div>
+                </div>
+              </footer>
             </div>
-          </div>
-        </footer>
           </motion.div>
         )}
       </AnimatePresence>
