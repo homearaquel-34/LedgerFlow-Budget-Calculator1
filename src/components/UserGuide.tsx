@@ -52,9 +52,9 @@ export function UserGuide({ onNavigate, onExportBackup }: UserGuideProps) {
       summary:
         'Record actual Income, Expenses, Savings, and Investments each month and watch the Actual vs. Budget Plan bars update live.',
       tips: [
-        'Click "Log from Budget Plan" at the start of a month to push your planned items in one click (stamped with Month & Year).',
-        'Use "Copy from Last Month" to carry over repeating bills and deposits without starting from scratch.',
-        'Filter your ledger by Expenses, Savings, Investments, or Income, or clear a single month / all logs anytime.',
+        'Click "Log from Budget Plan" to push your planned items in one click, or "Copy from Last Month" for repeating bills.',
+        'Click the pencil icon on any entry to edit it inline, or add your own custom categories from the Category menu.',
+        'Deleted something by mistake? Hit Undo immediately or open "Recently Deleted" to recover logs for up to 30 days.',
       ],
       ctaLabel: 'Open Monthly Tracker',
       icon: CalendarDays,
@@ -68,9 +68,9 @@ export function UserGuide({ onNavigate, onExportBackup }: UserGuideProps) {
       summary:
         'Zoom out to see how much you earned, spent, saved, and invested from January through December.',
       tips: [
-        'Hover any month in the 12-Month Cash-Flow Breakdown chart to inspect exact figures for that month.',
-        'Click any month bar to jump straight into that month inside the Monthly Tracker.',
-        'Watch your annual Save + Invest rate and Outflow Allocation bar to spot seasonal spending spikes.',
+        'Hover any month in the 12-Month Cash-Flow Breakdown chart for exact totals, or click any month bar to open its ledger.',
+        'Check Top Spending Categories & Top Savings/Investment Vehicles to see where your money goes all year.',
+        'Open the Goals tab in the sidebar to set Savings & Investment targets that auto-fill as you log entries.',
       ],
       ctaLabel: 'Open Yearly Overview',
       icon: BarChart3,
@@ -84,9 +84,9 @@ export function UserGuide({ onNavigate, onExportBackup }: UserGuideProps) {
       summary:
         'All your numbers stay 100% private in your browser (localStorage) — no accounts, no servers, no subscriptions.',
       tips: [
-        'Download a JSON Backup from the top bar whenever you want a full snapshot of your transactions and budget plan.',
-        'Use Restore JSON to move your entire history to a new browser or device in seconds.',
-        'Click Export CSV in any tab to download a spreadsheet of that month, the full year, or your budget plan.',
+        'Use Backup JSON & Restore JSON to move your full history (transactions, goals, custom categories & budget plan) across devices.',
+        'Tap the Eye icon in the top bar for Privacy Mode (blurs all amounts in public — hover any figure to peek).',
+        'On mobile, tap "Add to Home Screen" in Safari/Chrome to install LedgerFlow as an offline-ready phone app.',
       ],
       ctaLabel: 'Download JSON Backup',
       icon: HardDriveDownload,

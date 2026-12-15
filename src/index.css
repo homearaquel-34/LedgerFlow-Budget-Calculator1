@@ -226,6 +226,17 @@
   line-height: 1.3;
 }
 
+/* Privacy Mode: softly blur displayed currency & KPI figures (hover to peek) */
+.privacy-blur .num:not(input):not(select) {
+  filter: blur(7px);
+  transition: filter 180ms ease;
+  user-select: none;
+}
+
+.privacy-blur .num:not(input):not(select):hover {
+  filter: blur(0);
+}
+
 /* Accessible, high-precision range sliders for What-If simulation */
 input[type='range'].whatif-slider {
   -webkit-appearance: none;

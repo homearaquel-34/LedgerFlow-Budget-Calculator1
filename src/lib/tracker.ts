@@ -1,5 +1,5 @@
-import type { BudgetState, CurrencyCode } from '../types/budget';
-import { CURRENCIES, uid } from './budget';
+import type { BudgetMode, BudgetState, CategoryKey, CurrencyCode, PeriodKey } from '../types/budget';
+import { CATEGORIES, CURRENCIES, PERIODS, uid } from './budget';
 import type {
   CategoryTotal,
   CustomCategoriesMap,
@@ -572,6 +572,146 @@ export function exportBackupJSON(
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Strictly validates and sanitizes an imported JSON backup payload
+ * so malformed or tampered files can never crash the app or corrupt storage.
+ */
+export function sanitizeBackupPayload(raw: unknown): {
+  budgetState: BudgetState;
+  transactions: Transaction[];
+  goals?: FinancialGoal[];
+  customCategories?: CustomCategoriesMap;
+} | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const bs = obj.budgetState as Record<string, unknown> | undefined;
+  if (!bs || typeof bs !== 'object' || !Array.isArray(obj.transactions)) return null;
+
+  const currency: CurrencyCode = CURRENCIES[bs.currency as CurrencyCode]
+    ? (bs.currency as CurrencyCode)
+    : 'PHP';
+  const viewPeriod: PeriodKey = PERIODS[bs.viewPeriod as PeriodKey]
+    ? (bs.viewPeriod as PeriodKey)
+    : 'monthly';
+  const budgetMode: BudgetMode = ['standard', 'rule503020', 'zerobased'].includes(
+    String(bs.budgetMode)
+  )
+    ? (bs.budgetMode as BudgetMode)
+    : 'standard';
+
+  const incomes = Array.isArray(bs.incomes)
+    ? bs.incomes
+        .filter((i): i is Record<string, unknown> => Boolean(i && typeof i === 'object'))
+        .slice(0, 200)
+        .map((i) => ({
+          id: String(i.id || uid()).slice(0, 64),
+          name: String(i.name || 'Income Stream').slice(0, 60),
+          amount: Math.max(0, Number.isFinite(Number(i.amount)) ? Number(i.amount) : 0),
+          frequency: PERIODS[i.frequency as PeriodKey] ? (i.frequency as PeriodKey) : 'monthly',
+        }))
+    : [];
+
+  const expenses = Array.isArray(bs.expenses)
+    ? bs.expenses
+        .filter((e): e is Record<string, unknown> => Boolean(e && typeof e === 'object'))
+        .slice(0, 500)
+        .map((e) => {
+          const monthly = Math.max(0, Number.isFinite(Number(e.monthly)) ? Number(e.monthly) : 0);
+          const baseMonthly = Math.max(
+            0,
+            Number.isFinite(Number(e.baseMonthly ?? e.monthly))
+              ? Number(e.baseMonthly ?? e.monthly)
+              : monthly
+          );
+          return {
+            id: String(e.id || uid()).slice(0, 64),
+            name: String(e.name || 'Untitled Item').slice(0, 60),
+            category: CATEGORIES[e.category as CategoryKey]
+              ? (e.category as CategoryKey)
+              : 'needs',
+            monthly,
+            baseMonthly,
+          };
+        })
+    : [];
+
+  const transactions: Transaction[] = obj.transactions
+    .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === 'object'))
+    .slice(0, 10000)
+    .map((t) => {
+      const type: TransactionType = ['income', 'expense', 'savings', 'investment'].includes(
+        String(t.type)
+      )
+        ? (t.type as TransactionType)
+        : 'expense';
+      return {
+        id: String(t.id || uid()).slice(0, 64),
+        date:
+          typeof t.date === 'string' && parseDateParts(t.date)
+            ? t.date
+            : formatDateISO(new Date().getFullYear(), new Date().getMonth(), 1),
+        datePrecision: (t.datePrecision === 'month' ? 'month' : undefined) as
+          | 'day'
+          | 'month'
+          | undefined,
+        type,
+        category: String(t.category || CATEGORY_PRESETS[type][0]).slice(0, 48),
+        expenseBucket: (
+          type === 'expense'
+            ? t.expenseBucket === 'wants'
+              ? 'wants'
+              : 'needs'
+            : undefined
+        ) as ExpenseBucket | undefined,
+        description: String(t.description || '').slice(0, 100),
+        amount: Math.max(0, Number.isFinite(Number(t.amount)) ? Number(t.amount) : 0),
+      };
+    });
+
+  const goals: FinancialGoal[] | undefined = Array.isArray(obj.goals)
+    ? obj.goals
+        .filter((g): g is Record<string, unknown> => Boolean(g && typeof g === 'object'))
+        .slice(0, 100)
+        .map((g) => ({
+          id: String(g.id || uid()).slice(0, 64),
+          name: String(g.name || 'Untitled Goal').slice(0, 60),
+          targetAmount: Math.max(
+            1,
+            Number.isFinite(Number(g.targetAmount)) ? Number(g.targetAmount) : 1000
+          ),
+          linkedType: (['savings', 'investment', 'both'].includes(String(g.linkedType))
+            ? g.linkedType
+            : 'savings') as GoalLinkType,
+          linkedCategory: String(g.linkedCategory || 'all').slice(0, 48),
+        }))
+    : undefined;
+
+  let customCategories: CustomCategoriesMap | undefined;
+  if (obj.customCategories && typeof obj.customCategories === 'object') {
+    const cc = obj.customCategories as Record<string, unknown>;
+    const cleanList = (arr: unknown) =>
+      Array.isArray(arr)
+        ? arr
+            .map((v) => String(v || '').trim().slice(0, 40))
+            .filter(Boolean)
+            .slice(0, 50)
+        : [];
+    customCategories = {
+      income: cleanList(cc.income),
+      expense: cleanList(cc.expense),
+      savings: cleanList(cc.savings),
+      investment: cleanList(cc.investment),
+    };
+  }
+
+  return {
+    budgetState: { currency, viewPeriod, budgetMode, incomes, expenses },
+    transactions,
+    goals,
+    customCategories,
+  };
 }
 
 export function createSampleGoals(currencyCode: CurrencyCode): FinancialGoal[] {

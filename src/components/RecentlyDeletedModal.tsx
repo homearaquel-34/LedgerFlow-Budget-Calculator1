@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { RotateCcw, Trash2, X } from 'lucide-react';
 import type { CurrencyCode } from '../types/budget';
@@ -29,6 +29,18 @@ export function RecentlyDeletedModal({
   onEmptyTrash,
 }: RecentlyDeletedModalProps) {
   const [confirmEmpty, setConfirmEmpty] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setConfirmEmpty(false);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   return (
     <AnimatePresence>

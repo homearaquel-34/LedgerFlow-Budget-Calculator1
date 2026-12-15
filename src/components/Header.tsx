@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import {
   Download,
+  Eye,
+  EyeOff,
   HardDriveDownload,
   HardDriveUpload,
   Menu,
@@ -19,6 +21,8 @@ interface HeaderProps {
   onToggleTheme: () => void;
   soundOn: boolean;
   onToggleSound: () => void;
+  privacyMode: boolean;
+  onTogglePrivacy: () => void;
   onExportCSV: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
@@ -40,6 +44,8 @@ export function Header({
   onToggleTheme,
   soundOn,
   onToggleSound,
+  privacyMode,
+  onTogglePrivacy,
   onExportCSV,
   onExportBackup,
   onImportBackup,
@@ -124,6 +130,20 @@ export function Header({
             className="apple-tap hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/80 dark:border-white/12 bg-white/75 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white shadow-2xs"
           >
             <HardDriveUpload className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onTogglePrivacy}
+            aria-label={privacyMode ? 'Disable privacy blur' : 'Enable privacy blur (hide amounts)'}
+            title={privacyMode ? 'Show amounts' : 'Privacy mode (blur amounts)'}
+            className={`apple-tap h-9 w-9 inline-flex items-center justify-center rounded-xl border shadow-2xs ${
+              privacyMode
+                ? 'border-blue-400/60 dark:border-blue-400/40 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300'
+                : 'border-white/80 dark:border-white/12 bg-white/75 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>
 
           <button

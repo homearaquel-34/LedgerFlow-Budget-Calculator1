@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BarChart3,
@@ -56,6 +56,15 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const mobileFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
   const handleNavClick = (tab: WorkspaceTab) => {
     onSelectTab(tab);
     onCloseMobile();

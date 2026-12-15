@@ -43,6 +43,7 @@ import {
   loadGoals,
   loadTransactions,
   parseDateParts,
+  sanitizeBackupPayload,
   saveCustomCategories,
   saveDeletedTransactions,
   saveGoals,
@@ -74,18 +75,28 @@ import { ExpensesSection } from './components/ExpensesSection';
 import { ProjectionsSection } from './components/ProjectionsSection';
 import { PrintHeader, PrintLedger } from './components/PrintLedger';
 
-const PERIOD_OPTIONS: Array<{ key: PeriodKey; label: string }> = [
-  { key: 'weekly', label: 'Weekly' },
-  { key: 'biweekly', label: 'Bi-Weekly' },
-  { key: 'monthly', label: 'Monthly' },
-  { key: 'annual', label: 'Annual' },
+const PERIOD_OPTIONS: Array<{ key: PeriodKey; label: string; shortMobile: string }> = [
+  { key: 'weekly', label: 'Weekly', shortMobile: 'Weekly' },
+  { key: 'biweekly', label: 'Bi-Weekly', shortMobile: 'Bi-Wk' },
+  { key: 'monthly', label: 'Monthly', shortMobile: 'Monthly' },
+  { key: 'annual', label: 'Annual', shortMobile: 'Annual' },
 ];
 
-const MODE_OPTIONS: Array<{ key: BudgetMode; label: string }> = [
-  { key: 'standard', label: 'Cash-Flow' },
-  { key: 'rule503020', label: '50/30/20 Rule' },
-  { key: 'zerobased', label: 'Zero-Based' },
+const MODE_OPTIONS: Array<{ key: BudgetMode; label: string; shortMobile: string }> = [
+  { key: 'standard', label: 'Cash-Flow', shortMobile: 'Cash-Flow' },
+  { key: 'rule503020', label: '50/30/20 Rule', shortMobile: '50/30/20' },
+  { key: 'zerobased', label: 'Zero-Based', shortMobile: 'Zero-Based' },
 ];
+
+const PRIVACY_STORAGE_KEY = 'ledgerflow_privacy_v1';
+
+function getInitialPrivacy(): boolean {
+  try {
+    return localStorage.getItem(PRIVACY_STORAGE_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
 
 function getInitialTheme(): 'light' | 'dark' {
   if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
@@ -128,6 +139,7 @@ export default function App() {
   );
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const [privacyMode, setPrivacyMode] = useState<boolean>(getInitialPrivacy);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [toast, setToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -194,6 +206,18 @@ export default function App() {
     }
   };
 
+  const handleTogglePrivacy = () => {
+    setPrivacyMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(PRIVACY_STORAGE_KEY, next ? 'on' : 'off');
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  };
+
   const metrics = useMemo(() => computeMetrics(state), [state]);
 
   const showToast = (message: string, onUndo?: () => void) => {
@@ -251,20 +275,22 @@ export default function App() {
   };
 
   const handleImportBackup = (file: File) => {
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Backup file is too large (max 5 MB).');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || ''));
-        if (parsed && parsed.budgetState && Array.isArray(parsed.transactions)) {
-          setState(parsed.budgetState);
-          setTransactions(parsed.transactions);
-          if (Array.isArray(parsed.goals)) {
-            setGoals(parsed.goals);
-          }
-          if (parsed.customCategories && typeof parsed.customCategories === 'object') {
-            setCustomCategories(parsed.customCategories);
-          }
-          showToast(`Restored backup with ${parsed.transactions.length} transactions.`);
+        const clean = sanitizeBackupPayload(parsed);
+        if (clean) {
+          setState(clean.budgetState);
+          setTransactions(clean.transactions);
+          if (clean.goals) setGoals(clean.goals);
+          if (clean.customCategories) setCustomCategories(clean.customCategories);
+          playSuccess();
+          showToast(`Restored backup with ${clean.transactions.length} transactions.`);
         } else {
           showToast('Invalid backup file format.');
         }
@@ -366,6 +392,7 @@ export default function App() {
     });
 
     setTransactions((prev) => [...cloned, ...prev]);
+    playSuccess();
     showToast(
       `Copied ${cloned.length} entries from ${MONTH_NAMES[prevMonth]} ${prevYear} into ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
     );
@@ -446,6 +473,7 @@ export default function App() {
     }
 
     setTransactions((prev) => [...generated, ...prev]);
+    playCoinChime();
     showToast(
       `Logged ${generated.length} entries from your Budget Plan for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
     );
@@ -528,6 +556,7 @@ export default function App() {
       });
       return [...sample, ...otherYears];
     });
+    playSuccess();
     showToast(`Loaded sample ${selectedYear} transactions in ${CURRENCIES[state.currency].label}.`);
   };
 
@@ -540,12 +569,14 @@ export default function App() {
       budgetMode: state.budgetMode,
     });
     setShowClearConfirm(false);
+    playSuccess();
     showToast(`Loaded starter sample budget in ${CURRENCIES[state.currency].label}.`);
   };
 
   const handleClearConfirm = () => {
     setState((prev) => ({ ...prev, incomes: [], expenses: [] }));
     setShowClearConfirm(false);
+    playDelete();
     showToast('All budget plan entries cleared.');
   };
 
@@ -605,6 +636,7 @@ export default function App() {
       ...prev,
       incomes: prev.incomes.filter((inc) => inc.id !== id),
     }));
+    playDelete();
   };
 
   const handleAddExpense = (name: string, category: CategoryKey, viewAmount: number) => {
@@ -630,6 +662,7 @@ export default function App() {
       ...prev,
       expenses: prev.expenses.filter((exp) => exp.id !== id),
     }));
+    playDelete();
   };
 
   const handleResetWhatIf = () => {
@@ -637,6 +670,7 @@ export default function App() {
       ...prev,
       expenses: prev.expenses.map((exp) => ({ ...exp, monthly: exp.baseMonthly })),
     }));
+    playSuccess();
     showToast('What-if sliders reset to your baseline budget.');
   };
 
@@ -645,6 +679,7 @@ export default function App() {
       ...prev,
       expenses: prev.expenses.map((exp) => ({ ...exp, baseMonthly: exp.monthly })),
     }));
+    playSuccess();
     showToast('Current what-if values saved as your new baseline.');
   };
 
@@ -692,7 +727,9 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="relative min-h-screen flex fintech-ambient text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
+            className={`relative min-h-screen flex fintech-ambient text-[#0F172A] dark:text-[#F8FAFC] transition-colors ${
+              privacyMode ? 'privacy-blur' : ''
+            }`}
           >
             <BanknoteBackground
               currency={state.currency}
@@ -722,6 +759,8 @@ export default function App() {
                 onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
                 soundOn={soundOn}
                 onToggleSound={handleToggleSound}
+                privacyMode={privacyMode}
+                onTogglePrivacy={handleTogglePrivacy}
                 onExportCSV={handleExportCSV}
                 onExportBackup={handleExportBackup}
                 onImportBackup={handleImportBackup}
@@ -964,7 +1003,8 @@ export default function App() {
                                     className="absolute inset-0 rounded-md bg-white dark:bg-slate-900 shadow-xs"
                                   />
                                 )}
-                                <span className="relative z-10">{p.label}</span>
+                                <span className="relative z-10 hidden sm:inline">{p.label}</span>
+                                <span className="relative z-10 sm:hidden">{p.shortMobile}</span>
                               </button>
                             );
                           })}
@@ -1001,7 +1041,8 @@ export default function App() {
                                     className="absolute inset-0 rounded-md bg-white dark:bg-slate-900 shadow-xs"
                                   />
                                 )}
-                                <span className="relative z-10">{mode.label}</span>
+                                <span className="relative z-10 hidden sm:inline">{mode.label}</span>
+                                <span className="relative z-10 sm:hidden">{mode.shortMobile}</span>
                               </button>
                             );
                           })}
