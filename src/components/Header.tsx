@@ -74,14 +74,14 @@ export function Header({
           >
             <span
               aria-hidden="true"
-              className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white inline-flex items-center justify-center shadow-xs"
+              className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#F0D68A] via-[#D4A84B] to-[#A67C2E] text-[#0B0C0F] inline-flex items-center justify-center shadow-xs"
             >
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 17l5-5 4 4 7-8" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 8h4v4" />
               </svg>
             </span>
-            <span>LedgerFlow</span>
+            <span className="font-display text-xl font-normal">LedgerFlow</span>
           </button>
 
           {/* Desktop Workspace Breadcrumb */}

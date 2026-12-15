@@ -339,7 +339,7 @@ export function LandingPage({
   return (
     <div
       onPointerMove={handlePointerMove}
-      className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#F4F7F6] dark:bg-[#070E18] text-slate-900 dark:text-slate-50 transition-colors select-none"
+      className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#F7F4EE] dark:bg-[#08090C] text-[#141416] dark:text-[#F7F5F0] transition-colors select-none"
     >
       {/* Banknote Guilloché & Currency Watermark Background */}
       <BanknoteBackground currency={currency} variant="landing" />
@@ -368,14 +368,14 @@ export function LandingPage({
         <div className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight">
           <span
             aria-hidden="true"
-            className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white inline-flex items-center justify-center shadow-sm shadow-blue-600/30"
+            className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#F0D68A] via-[#D4A84B] to-[#A67C2E] text-[#0B0C0F] inline-flex items-center justify-center shadow-sm shadow-amber-500/25"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 17l5-5 4 4 7-8" />
               <path strokeLinecap="round" strokeLinejoin="round" d="M16 8h4v4" />
             </svg>
           </span>
-          <span>LedgerFlow</span>
+          <span className="font-display text-2xl font-normal tracking-tight">LedgerFlow</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -409,25 +409,25 @@ export function LandingPage({
           className="max-w-3xl mx-auto space-y-6"
         >
           {/* Floating Pill Tag */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/85 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 shadow-2xs backdrop-blur-sm text-slate-700 dark:text-slate-300">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Move your cursor around · Personal &amp; Small Business Finance</span>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.14em] bg-white/85 dark:bg-white/[0.06] border border-amber-500/25 dark:border-[#E8CA7A]/25 shadow-2xs backdrop-blur-sm text-stone-700 dark:text-[#E8CA7A]">
+            <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-[#E8CA7A]" />
+            <span>Private Wealth · Move your cursor to play</span>
           </div>
 
-          {/* Main Greeting Headline */}
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] headline-balance">
+          {/* Main Greeting Headline (Editorial Instrument Serif + Brushed Gold Foil) */}
+          <h1 className="font-display text-5xl sm:text-6xl md:text-7xl font-normal tracking-tight leading-[1.04] headline-balance">
             Hi there Budgetor!
-            <span className="block mt-1.5 bg-gradient-to-r from-blue-600 via-emerald-500 to-violet-600 dark:from-blue-400 dark:via-emerald-400 dark:to-violet-400 bg-clip-text text-transparent">
+            <span className="block mt-1 italic light-gold-text-gradient">
               Want to become wiser handling your finances?
             </span>
           </h1>
 
           {/* Subtitle */}
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-stone-600 dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
             Track your monthly expenses, savings, and investments, see your full-year cash flow at a glance, and plan ahead — 100% private in your browser.
           </p>
 
-          {/* Magnetic Primary CTA Button */}
+          {/* Magnetic Brushed-Gold Primary CTA Button */}
           <div className="pt-2 flex justify-center">
             <motion.button
               type="button"
@@ -447,11 +447,11 @@ export function LandingPage({
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={(e) => triggerLaunch(e, 'monthly')}
-              className="group relative inline-flex items-center gap-3 px-8 py-4 text-base sm:text-lg font-bold text-white rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 shadow-lg shadow-blue-600/25 hover:shadow-xl hover:shadow-blue-600/35 transition-shadow cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 overflow-hidden"
+              className="apple-gloss-btn group relative inline-flex items-center gap-3 px-8 py-4 text-base sm:text-lg font-bold rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/40 to-transparent"
               />
               <span className="relative z-10">Click here to start</span>
               <ArrowRight className="relative z-10 w-5 h-5 transition-transform duration-200 group-hover:translate-x-1" />

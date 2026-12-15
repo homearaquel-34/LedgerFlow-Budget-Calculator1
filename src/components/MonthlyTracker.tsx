@@ -260,10 +260,10 @@ export function MonthlyTracker({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-slate-900 dark:text-slate-50">
               {MONTH_NAMES[month]} {year}
             </h1>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 dark:bg-[#E8CA7A]/12 text-amber-800 dark:text-[#F0D68A] border border-amber-500/25 dark:border-[#E8CA7A]/25">
               {summary.transactionCount} {summary.transactionCount === 1 ? 'entry' : 'entries'}
             </span>
           </div>
@@ -342,81 +342,94 @@ export function MonthlyTracker({
         </div>
       </div>
 
-      {/* 4 Elevated KPI Cards with Tinted Icon Badges */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Income */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Income
-            </span>
-            <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center border border-blue-100 dark:border-blue-900/60 shrink-0">
-              <Wallet className="w-4 h-4" />
-            </span>
+      {/* Signature Brushed Obsidian & Champagne Gold Metallic Wealth Card */}
+      <div className="wealth-card rounded-[24px] p-6 sm:p-7 space-y-6">
+        {/* Top Row: Private Ledger Title, Sculpted Net Cash Flow & Save+Invest Pill */}
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#E8CA7A] shadow-[0_0_8px_rgba(232,202,122,0.8)]" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA7A]/85">
+                Private Wealth Ledger · {MONTH_NAMES[month]} {year}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <div
+                className={`num text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-none ${
+                  summary.net < 0 ? 'text-rose-400' : 'text-[#FAF8F3]'
+                }`}
+              >
+                <AnimatedNumber value={summary.net} format={fmtMoney} />
+              </div>
+              <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                {summary.net < 0 ? 'Monthly Deficit' : 'Net Remaining'}
+              </span>
+            </div>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-            <AnimatedNumber value={summary.income} format={fmtMoney} />
+
+          <div className="flex items-center gap-3 self-start sm:self-end">
+            <div className="px-4 py-2 rounded-2xl bg-white/[0.05] border border-[#E8CA7A]/25 backdrop-blur-sm">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                Save + Invest Rate
+              </span>
+              <span className="num text-lg sm:text-xl font-bold gold-text-gradient">
+                <AnimatedNumber value={summary.savingsAndInvestmentRate} format={fmtPct} />
+              </span>
+            </div>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            Net left: <span className={summary.net < 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}>{formatMoney(summary.net, currency)}</span>
-          </p>
         </div>
 
-        {/* Expenses */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Expenses
-            </span>
-            <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center border border-rose-100 dark:border-rose-900/60 shrink-0">
-              <ArrowDownRight className="w-4 h-4" />
-            </span>
+        {/* Hairline 4-Pillar Breakdown inside the Wealth Card */}
+        <div className="relative z-10 pt-5 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* Income */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <Wallet className="w-3.5 h-3.5 text-[#E8CA7A]" />
+              <span>Income</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold text-[#FAF8F3]">
+              <AnimatedNumber value={summary.income} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400">Total inflow logged</p>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-            <AnimatedNumber value={summary.expenses} format={fmtMoney} />
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            Needs {formatMoney(summary.needs, currency)} · Wants {formatMoney(summary.wants, currency)}
-          </p>
-        </div>
 
-        {/* Savings */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Savings
-            </span>
-            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center border border-emerald-100 dark:border-emerald-900/60 shrink-0">
-              <PiggyBank className="w-4 h-4" />
-            </span>
+          {/* Expenses */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <ArrowDownRight className="w-3.5 h-3.5 text-rose-400" />
+              <span>Expenses</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold text-[#FAF8F3]">
+              <AnimatedNumber value={summary.expenses} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400 num">
+              Needs {formatMoney(summary.needs, currency)} · Wants {formatMoney(summary.wants, currency)}
+            </p>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-            <AnimatedNumber value={summary.savings} format={fmtMoney} />
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            Emergency &amp; sinking
-          </p>
-        </div>
 
-        {/* Investments */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Investments
-            </span>
-            <span className="w-9 h-9 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 inline-flex items-center justify-center border border-violet-100 dark:border-violet-900/60 shrink-0">
-              <TrendingUp className="w-4 h-4" />
-            </span>
+          {/* Savings */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <PiggyBank className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Savings</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold text-emerald-400">
+              <AnimatedNumber value={summary.savings} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400">Emergency &amp; sinking</p>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-violet-600 dark:text-violet-400">
-            <AnimatedNumber value={summary.investments} format={fmtMoney} />
+
+          {/* Investments */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <TrendingUp className="w-3.5 h-3.5 text-[#E8CA7A]" />
+              <span>Investments</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold gold-text-gradient">
+              <AnimatedNumber value={summary.investments} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400">Long-term wealth</p>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            Save+Invest:{' '}
-            <span className="font-semibold text-slate-700 dark:text-slate-200">
-              <AnimatedNumber value={summary.savingsAndInvestmentRate} format={fmtPct} />
-            </span>
-          </p>
         </div>
       </div>
 

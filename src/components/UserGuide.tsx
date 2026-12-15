@@ -131,7 +131,7 @@ export function UserGuide({ onNavigate, onExportBackup }: UserGuideProps) {
           <BookOpen className="w-3.5 h-3.5" />
           <span>Interactive Playbook</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+        <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-slate-900 dark:text-slate-50">
           How to Get the Most Out of LedgerFlow
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">

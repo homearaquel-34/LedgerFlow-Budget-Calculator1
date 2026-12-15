@@ -899,7 +899,7 @@ export default function App() {
                     <div className="space-y-1 max-w-2xl">
                       <h1
                         id="page-title"
-                        className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 headline-balance"
+                        className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-slate-900 dark:text-slate-50 headline-balance"
                       >
                         Budget Planner &amp; What-If Simulator
                       </h1>

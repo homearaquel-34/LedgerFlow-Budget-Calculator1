@@ -92,14 +92,14 @@ export function Sidebar({
           >
             <span
               aria-hidden="true"
-              className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-600 text-white inline-flex items-center justify-center shadow-sm shadow-blue-600/25 shrink-0"
+              className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#F0D68A] via-[#D4A84B] to-[#A67C2E] text-[#0B0C0F] inline-flex items-center justify-center shadow-sm shadow-amber-500/25 shrink-0"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 17l5-5 4 4 7-8" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 8h4v4" />
               </svg>
             </span>
-            {!isCompact && <span>LedgerFlow</span>}
+            {!isCompact && <span className="font-display text-2xl font-normal tracking-tight">LedgerFlow</span>}
           </button>
 
           {isMobileDrawer && (
@@ -137,15 +137,15 @@ export function Sidebar({
                     isCompact ? 'justify-center px-0' : ''
                   } ${
                     active
-                      ? 'text-blue-700 dark:text-blue-300'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-white/[0.06]'
+                      ? 'text-amber-800 dark:text-[#F0D68A]'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-white/60 dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId={isMobileDrawer ? 'mobile-sidebar-pill' : 'desktop-sidebar-pill'}
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/[0.10] border border-white/90 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_12px_-4px_rgba(37,99,235,0.2)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_-4px_rgba(0,0,0,0.45)]"
+                      className="absolute inset-0 rounded-xl bg-white/90 dark:bg-[#E8CA7A]/[0.10] border border-amber-500/25 dark:border-[#E8CA7A]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_12px_-4px_rgba(197,155,67,0.2)] dark:shadow-[inset_0_1px_0_rgba(248,226,166,0.22),0_4px_14px_-4px_rgba(0,0,0,0.5)]"
                     />
                   )}
                   <Icon className="relative z-10 w-4 h-4 shrink-0" />

@@ -3,11 +3,12 @@
 
 @layer base {
   :root {
-    --bg-canvas: #F8FAFC;
+    --bg-canvas: #F8F6F1;
     --bg-card: #FFFFFF;
-    --ink-primary: #0F172A;
-    --ink-secondary: #475569;
-    --border-subtle: #E2E8F0;
+    --ink-primary: #141416;
+    --ink-secondary: #57534E;
+    --border-subtle: #E7E2D8;
+    --accent-gold: #C59B43;
     --accent-blue: #2563EB;
     --accent-emerald: #059669;
     --accent-amber: #D97706;
@@ -15,11 +16,11 @@
   }
 
   .dark {
-    --bg-canvas: #0B1120;
-    --bg-card: #111827;
-    --ink-primary: #F8FAFC;
-    --ink-secondary: #94A3B8;
-    --border-subtle: rgba(148, 163, 184, 0.14);
+    --bg-canvas: #090A0D;
+    --bg-card: #121318;
+    --ink-primary: #F7F5F0;
+    --ink-secondary: #A1A1AA;
+    --border-subtle: rgba(212, 175, 95, 0.14);
   }
 
   html {
@@ -42,51 +43,112 @@
   font-variant-numeric: tabular-nums;
 }
 
+.font-display {
+  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.015em;
+}
+
 .headline-balance {
   text-wrap: balance;
 }
 
-/* Apple Liquid Glass canvas base */
+/* Private Wealth Obsidian & Warm Porcelain canvas base */
 .fintech-ambient {
-  background-color: #EEF3F6;
+  background-color: #F7F4EE;
 }
 
 .dark .fintech-ambient {
-  background-color: #060B14;
+  background-color: #08090C;
 }
 
-/* Apple Liquid Glass card surface (saturated blur + crisp specular top rim) */
+/* Private Wealth Liquid Glass Card (Porcelain Light / Obsidian + Brushed Gold Rim Dark) */
 .fintech-card {
   position: relative;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(255, 255, 255, 0.66) 100%
+    rgba(255, 254, 251, 0.92) 0%,
+    rgba(250, 247, 240, 0.78) 100%
   );
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(197, 155, 67, 0.22);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(15, 23, 42, 0.04),
-    0 4px 16px -4px rgba(15, 23, 42, 0.06),
-    0 14px 32px -14px rgba(15, 23, 42, 0.1);
+    inset 0 0 0 1px rgba(20, 20, 22, 0.03),
+    0 4px 16px -4px rgba(20, 18, 14, 0.06),
+    0 14px 32px -14px rgba(20, 18, 14, 0.1);
 }
 
 .dark .fintech-card {
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(15, 23, 42, 0.62) 100%
+    rgba(28, 29, 36, 0.78) 0%,
+    rgba(13, 14, 18, 0.76) 100%
   );
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(232, 202, 122, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 8px 24px -6px rgba(0, 0, 0, 0.42),
-    0 18px 40px -16px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(232, 202, 122, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 8px 24px -6px rgba(0, 0, 0, 0.55),
+    0 18px 40px -16px rgba(0, 0, 0, 0.72);
+}
+
+/* Signature Brushed Obsidian & Champagne Gold Metallic Wealth Card */
+.wealth-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    #18181D 0%,
+    #101115 48%,
+    #1B1813 100%
+  );
+  border: 1px solid rgba(232, 202, 122, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(248, 226, 166, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 20px 50px -18px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(232, 202, 122, 0.08);
+  color: #FAF8F3;
+}
+
+.wealth-card::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(248, 226, 166, 0.09) 48%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(248, 226, 166, 0.06) 53%,
+    transparent 62%
+  );
+  pointer-events: none;
+  transform: translateX(-18%);
+}
+
+.gold-text-gradient {
+  background: linear-gradient(120deg, #F5DFA0 0%, #D4A84B 48%, #F3D98B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.light-gold-text-gradient {
+  background: linear-gradient(120deg, #9A7120 0%, #C59535 50%, #7D5A16 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .light-gold-text-gradient {
+  background: linear-gradient(120deg, #F6E2A4 0%, #D9AC50 50%, #F2D37D 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Slow, serene banknote guilloché & atmospheric aura motion */
@@ -153,38 +215,39 @@
     0 24px 44px -16px rgba(0, 0, 0, 0.72);
 }
 
-/* Apple Liquid Glass sidebar & header chrome */
+/* Private Wealth Obsidian / Porcelain sidebar & header chrome */
 .apple-glass-chrome {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(255, 255, 255, 0.64) 100%
+    rgba(252, 250, 245, 0.86) 0%,
+    rgba(247, 244, 238, 0.78) 100%
   );
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .dark .apple-glass-chrome {
   background: linear-gradient(
     180deg,
-    rgba(15, 23, 42, 0.76) 0%,
-    rgba(9, 14, 26, 0.68) 100%
+    rgba(15, 16, 20, 0.84) 0%,
+    rgba(9, 10, 13, 0.8) 100%
   );
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(232, 202, 122, 0.12);
 }
 
-/* Signature Apple glossy primary pill button */
+/* Signature Brushed Champagne-Gold Metallic Primary Pill Button */
 .apple-gloss-btn {
   position: relative;
   overflow: hidden;
-  background-image: linear-gradient(180deg, #3B82F6 0%, #2563EB 52%, #1D4ED8 100%);
+  color: #0B0C0F !important;
+  background-image: linear-gradient(180deg, #F0D68A 0%, #D4A84B 52%, #B5872E 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 4px 14px -2px rgba(37, 99, 235, 0.42);
+    inset 0 1px 0 rgba(255, 251, 235, 0.75),
+    inset 0 -1px 0 rgba(113, 78, 16, 0.35),
+    0 6px 18px -4px rgba(197, 155, 67, 0.45);
   transition:
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 180ms ease,
@@ -195,16 +258,16 @@
   content: '';
   position: absolute;
   inset: 0 0 50% 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.02) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.02) 100%);
   pointer-events: none;
 }
 
 .apple-gloss-btn:hover {
   filter: brightness(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 8px 20px -3px rgba(37, 99, 235, 0.52);
+    inset 0 1px 0 rgba(255, 251, 235, 0.85),
+    inset 0 -1px 0 rgba(113, 78, 16, 0.35),
+    0 10px 24px -4px rgba(197, 155, 67, 0.58);
 }
 
 .apple-gloss-btn:active {

@@ -80,7 +80,7 @@ export function GoalsSection({
             <Target className="w-3.5 h-3.5" />
             <span>Auto-Synced Goals</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-slate-900 dark:text-slate-50">
             Savings &amp; Investment Goals
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
