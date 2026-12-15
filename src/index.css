@@ -46,34 +46,68 @@
   text-wrap: balance;
 }
 
-/* Refined Modern Fintech ambient top wash */
+/* Refined Modern Fintech ambient top wash (complements BanknoteBackground) */
 .fintech-ambient {
-  background-image: radial-gradient(
-    ellipse 80% 340px at 50% -120px,
-    rgba(37, 99, 235, 0.08),
-    transparent 70%
-  );
+  background-color: #F4F7F6;
 }
 
 .dark .fintech-ambient {
-  background-image: radial-gradient(
-    ellipse 80% 360px at 50% -120px,
-    rgba(59, 130, 246, 0.14),
-    transparent 72%
-  );
+  background-color: #070E18;
 }
 
-/* Refined card elevation */
+/* Frosted-glass card elevation so Banknote Guilloché softly peeks through */
 .fintech-card {
-  background-color: #FFFFFF;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 18px -10px rgba(15, 23, 42, 0.07);
+  background-color: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px -12px rgba(15, 23, 42, 0.08);
 }
 
 .dark .fintech-card {
-  background-color: rgba(17, 24, 39, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 24px -14px rgba(0, 0, 0, 0.45);
+  background-color: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.52);
+}
+
+/* Slow, serene banknote guilloché & atmospheric aura motion */
+@keyframes guilloche-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aura-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 14px, 0) scale(1.05);
+  }
+}
+
+.animate-guilloche-slow {
+  animation: guilloche-spin 110s linear infinite;
+  transform-origin: center;
+}
+
+.animate-guilloche-reverse {
+  animation: guilloche-spin 140s linear infinite reverse;
+  transform-origin: center;
+}
+
+.animate-aura-drift {
+  animation: aura-float 18s ease-in-out infinite;
+}
+
+.animate-aura-drift-reverse {
+  animation: aura-float 22s ease-in-out infinite reverse;
 }
 
 .fintech-card-hover {

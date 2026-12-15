@@ -38,6 +38,7 @@ import {
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { LandingPage } from './components/LandingPage';
+import { BanknoteBackground } from './components/BanknoteBackground';
 import { MonthlyTracker } from './components/MonthlyTracker';
 import { YearlyOverview } from './components/YearlyOverview';
 import { UserGuide } from './components/UserGuide';
@@ -490,8 +491,10 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="min-h-screen flex fintech-ambient bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
+            className="relative min-h-screen flex fintech-ambient text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
           >
+            <BanknoteBackground currency={state.currency} variant="dashboard" />
+
             <Sidebar
               activeTab={activeTab}
               onSelectTab={setActiveTab}
@@ -502,7 +505,7 @@ export default function App() {
               onCloseMobile={() => setMobileSidebarOpen(false)}
             />
 
-            <div className="flex-1 min-w-0 flex flex-col">
+            <div className="relative z-10 flex-1 min-w-0 flex flex-col">
               <Header
                 activeTab={activeTab}
                 onOpenMobileMenu={() => setMobileSidebarOpen(true)}

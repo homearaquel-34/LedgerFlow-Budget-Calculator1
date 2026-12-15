@@ -12,6 +12,7 @@ import {
 import type { CurrencyCode } from '../types/budget';
 import { CURRENCIES } from '../lib/budget';
 import type { WorkspaceTab } from '../types/tracker';
+import { BanknoteBackground } from './BanknoteBackground';
 
 interface LandingPageProps {
   currency: CurrencyCode;
@@ -330,8 +331,11 @@ export function LandingPage({
   return (
     <div
       onPointerMove={handlePointerMove}
-      className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#F8FAFC] dark:bg-[#070C18] text-slate-900 dark:text-slate-50 transition-colors select-none"
+      className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#F4F7F6] dark:bg-[#070E18] text-slate-900 dark:text-slate-50 transition-colors select-none"
     >
+      {/* Banknote Guilloché & Currency Watermark Background */}
+      <BanknoteBackground currency={currency} variant="landing" />
+
       {/* Money Cursor Trail Canvas */}
       <canvas
         ref={canvasRef}
