@@ -1,7 +1,11 @@
 import type { BudgetState, CurrencyCode } from '../types/budget';
 import { CURRENCIES, uid } from './budget';
 import type {
+  CategoryTotal,
+  CustomCategoriesMap,
   ExpenseBucket,
+  FinancialGoal,
+  GoalLinkType,
   MonthlySummary,
   Transaction,
   TransactionType,
@@ -9,6 +13,8 @@ import type {
 } from '../types/tracker';
 
 export const TRANSACTIONS_STORAGE_KEY = 'ledgerflow_tracker_transactions_v1';
+export const GOALS_STORAGE_KEY = 'ledgerflow_goals_v1';
+export const CUSTOM_CATEGORIES_STORAGE_KEY = 'ledgerflow_custom_categories_v1';
 
 export const MONTH_NAMES = [
   'January',
@@ -467,18 +473,27 @@ export function exportTransactionsCSV(
 }
 
 export interface LedgerFlowBackup {
-  version: 2;
+  version: 2 | 3;
   exportedAt: string;
   budgetState: BudgetState;
   transactions: Transaction[];
+  goals?: FinancialGoal[];
+  customCategories?: CustomCategoriesMap;
 }
 
-export function exportBackupJSON(budgetState: BudgetState, transactions: Transaction[]): void {
+export function exportBackupJSON(
+  budgetState: BudgetState,
+  transactions: Transaction[],
+  goals: FinancialGoal[] = [],
+  customCategories: CustomCategoriesMap = { income: [], expense: [], savings: [], investment: [] }
+): void {
   const payload: LedgerFlowBackup = {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     budgetState,
     transactions,
+    goals,
+    customCategories,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -489,4 +504,182 @@ export function exportBackupJSON(budgetState: BudgetState, transactions: Transac
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function createSampleGoals(currencyCode: CurrencyCode): FinancialGoal[] {
+  const cur = CURRENCIES[currencyCode] || CURRENCIES.PHP;
+  const s = cur.sampleScale;
+  const roundNice = (n: number) => {
+    const raw = n * s;
+    if (cur.decimals === 0) return Math.round(raw / 5000) * 5000;
+    if (raw >= 1000) return Math.round(raw / 500) * 500;
+    return Math.round(raw / 50) * 50;
+  };
+  return [
+    {
+      id: uid(),
+      name: 'Emergency Fund Cushion',
+      targetAmount: roundNice(150000),
+      linkedType: 'savings',
+      linkedCategory: 'Emergency Fund',
+    },
+    {
+      id: uid(),
+      name: 'Annual Index Investing',
+      targetAmount: roundNice(100000),
+      linkedType: 'investment',
+      linkedCategory: 'Index Funds / ETFs',
+    },
+    {
+      id: uid(),
+      name: 'Total Wealth Built',
+      targetAmount: roundNice(300000),
+      linkedType: 'both',
+      linkedCategory: 'all',
+    },
+  ];
+}
+
+export function loadGoals(defaultCurrency: CurrencyCode): FinancialGoal[] {
+  try {
+    const raw = localStorage.getItem(GOALS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((g) => g && typeof g === 'object')
+          .map((g: Record<string, unknown>) => ({
+            id: String(g.id || uid()),
+            name: String(g.name || 'Untitled Goal'),
+            targetAmount: Math.max(1, Number(g.targetAmount) || 1000),
+            linkedType: (['savings', 'investment', 'both'].includes(String(g.linkedType))
+              ? g.linkedType
+              : 'savings') as GoalLinkType,
+            linkedCategory: String(g.linkedCategory || 'all'),
+          }));
+      }
+    }
+  } catch {
+    // Fall through
+  }
+  const sample = createSampleGoals(defaultCurrency);
+  saveGoals(sample);
+  return sample;
+}
+
+export function saveGoals(goals: FinancialGoal[]): void {
+  try {
+    localStorage.setItem(GOALS_STORAGE_KEY, JSON.stringify(goals));
+  } catch {
+    // Ignore
+  }
+}
+
+export function computeGoalProgress(goal: FinancialGoal, transactions: Transaction[]): number {
+  return transactions.reduce((sum, tx) => {
+    const typeMatches =
+      goal.linkedType === 'both'
+        ? tx.type === 'savings' || tx.type === 'investment'
+        : tx.type === goal.linkedType;
+    if (!typeMatches) return sum;
+    if (goal.linkedCategory !== 'all' && tx.category !== goal.linkedCategory) return sum;
+    return sum + tx.amount;
+  }, 0);
+}
+
+const EMPTY_CUSTOM_CATEGORIES: CustomCategoriesMap = {
+  income: [],
+  expense: [],
+  savings: [],
+  investment: [],
+};
+
+export function loadCustomCategories(): CustomCategoriesMap {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CATEGORIES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          income: Array.isArray(parsed.income) ? parsed.income.map(String) : [],
+          expense: Array.isArray(parsed.expense) ? parsed.expense.map(String) : [],
+          savings: Array.isArray(parsed.savings) ? parsed.savings.map(String) : [],
+          investment: Array.isArray(parsed.investment) ? parsed.investment.map(String) : [],
+        };
+      }
+    }
+  } catch {
+    // Fall through
+  }
+  return { ...EMPTY_CUSTOM_CATEGORIES };
+}
+
+export function saveCustomCategories(map: CustomCategoriesMap): void {
+  try {
+    localStorage.setItem(CUSTOM_CATEGORIES_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore
+  }
+}
+
+export function getCategoriesForType(
+  type: TransactionType,
+  customCategories: CustomCategoriesMap
+): string[] {
+  const base = CATEGORY_PRESETS[type];
+  const extras = (customCategories[type] || []).filter((c) => c && !base.includes(c));
+  return [...base, ...extras];
+}
+
+export function computeYearlyTopCategories(
+  transactions: Transaction[],
+  year: number
+): { topExpenses: CategoryTotal[]; topWealth: CategoryTotal[] } {
+  const expenseMap = new Map<string, { amount: number; count: number }>();
+  const wealthMap = new Map<string, { amount: number; count: number; type: TransactionType }>();
+  let totalExpense = 0;
+  let totalWealth = 0;
+
+  for (const tx of transactions) {
+    const parts = parseDateParts(tx.date);
+    if (!parts || parts.year !== year) continue;
+    if (tx.type === 'expense') {
+      totalExpense += tx.amount;
+      const prev = expenseMap.get(tx.category) || { amount: 0, count: 0 };
+      expenseMap.set(tx.category, { amount: prev.amount + tx.amount, count: prev.count + 1 });
+    } else if (tx.type === 'savings' || tx.type === 'investment') {
+      totalWealth += tx.amount;
+      const key = `${tx.type}::${tx.category}`;
+      const prev = wealthMap.get(key) || { amount: 0, count: 0, type: tx.type };
+      wealthMap.set(key, {
+        amount: prev.amount + tx.amount,
+        count: prev.count + 1,
+        type: tx.type,
+      });
+    }
+  }
+
+  const topExpenses: CategoryTotal[] = Array.from(expenseMap.entries())
+    .map(([category, v]) => ({
+      category,
+      amount: v.amount,
+      count: v.count,
+      pct: totalExpense > 0 ? (v.amount / totalExpense) * 100 : 0,
+      type: 'expense' as TransactionType,
+    }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 6);
+
+  const topWealth: CategoryTotal[] = Array.from(wealthMap.entries())
+    .map(([key, v]) => ({
+      category: key.split('::')[1] || key,
+      amount: v.amount,
+      count: v.count,
+      pct: totalWealth > 0 ? (v.amount / totalWealth) * 100 : 0,
+      type: v.type,
+    }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 6);
+
+  return { topExpenses, topWealth };
 }

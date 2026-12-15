@@ -1,0 +1,19 @@
+{
+  "name": "LedgerFlow — Monthly & Yearly Budget Tracker",
+  "short_name": "LedgerFlow",
+  "description": "Private, local-first monthly and yearly expense, savings, and investment tracker with budget planning.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060B14",
+  "theme_color": "#2563EB",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

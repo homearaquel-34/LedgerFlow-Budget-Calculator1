@@ -1,4 +1,4 @@
-export type WorkspaceTab = 'monthly' | 'yearly' | 'planner' | 'guide';
+export type WorkspaceTab = 'monthly' | 'yearly' | 'goals' | 'planner' | 'guide';
 
 export type TransactionType = 'income' | 'expense' | 'savings' | 'investment';
 
@@ -41,4 +41,24 @@ export interface YearlySummary {
   totalNet: number;
   savingsAndInvestmentRate: number;
   transactionCount: number;
+}
+
+export type GoalLinkType = 'savings' | 'investment' | 'both';
+
+export interface FinancialGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  linkedType: GoalLinkType;
+  linkedCategory: string; // 'all' or specific category name
+}
+
+export type CustomCategoriesMap = Record<TransactionType, string[]>;
+
+export interface CategoryTotal {
+  category: string;
+  amount: number;
+  count: number;
+  pct: number;
+  type: TransactionType;
 }

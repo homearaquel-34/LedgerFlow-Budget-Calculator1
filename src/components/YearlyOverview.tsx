@@ -12,7 +12,7 @@ import {
 import type { CurrencyCode } from '../types/budget';
 import { formatMoney, formatPct } from '../lib/budget';
 import type { Transaction } from '../types/tracker';
-import { MONTH_NAMES, MONTH_SHORT, computeYearlySummary } from '../lib/tracker';
+import { MONTH_NAMES, MONTH_SHORT, computeYearlySummary, computeYearlyTopCategories } from '../lib/tracker';
 import { AnimatedNumber } from './AnimatedNumber';
 
 interface YearlyOverviewProps {
@@ -34,6 +34,11 @@ export function YearlyOverview({
 
   const yearly = useMemo(
     () => computeYearlySummary(transactions, year),
+    [transactions, year]
+  );
+
+  const { topExpenses, topWealth } = useMemo(
+    () => computeYearlyTopCategories(transactions, year),
     [transactions, year]
   );
 
@@ -121,90 +126,90 @@ export function YearlyOverview({
         </div>
       </div>
 
-      {/* 5 Annual KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-2.5">
+      {/* 5 Annual KPI Summary Cards (responsive sizing prevents truncation) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Annual Income
             </span>
-            <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
             <AnimatedNumber value={yearly.totalIncome} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
             {yearly.transactionCount} entries total
           </p>
         </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-2.5">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Annual Expenses
             </span>
-            <span className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0">
               <ArrowDownRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
             <AnimatedNumber value={yearly.totalExpenses} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
             {yearly.totalIncome > 0
               ? `${formatPct((yearly.totalExpenses / yearly.totalIncome) * 100)} of income`
               : '0.0% of income'}
           </p>
         </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-2.5">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Saved
             </span>
-            <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
               <PiggyBank className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 truncate">
+          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
             <AnimatedNumber value={yearly.totalSavings} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
             Emergency &amp; sinking
           </p>
         </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-2.5">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Invested
             </span>
-            <span className="w-8 h-8 rounded-lg bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 inline-flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 inline-flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-violet-600 dark:text-violet-400 truncate">
+          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-violet-600 dark:text-violet-400">
             <AnimatedNumber value={yearly.totalInvestments} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
             Save+Invest:{' '}
             <AnimatedNumber value={yearly.savingsAndInvestmentRate} format={fmtPct} />
           </p>
         </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-2.5">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2 sm:col-span-2 xl:col-span-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Annual Net
             </span>
-            <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0">
               <Scale className="w-4 h-4" />
             </span>
           </div>
           <div
-            className={`num text-xl sm:text-2xl font-bold tracking-tight truncate ${
+            className={`num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight ${
               yearly.totalNet < 0
                 ? 'text-rose-600 dark:text-rose-400'
                 : 'text-emerald-600 dark:text-emerald-400'
@@ -212,7 +217,7 @@ export function YearlyOverview({
           >
             <AnimatedNumber value={yearly.totalNet} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
             Unallocated surplus
           </p>
         </div>
@@ -424,6 +429,97 @@ export function YearlyOverview({
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Top Spending & Wealth Categories for the Year */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="fintech-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Top Spending Categories ({year})
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Where the largest share of your annual expenses went
+            </p>
+          </div>
+          {topExpenses.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+              No expense entries logged for {year} yet.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {topExpenses.map((item) => (
+                <div key={item.category} className="space-y-1">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                      {item.category}
+                      <span className="text-slate-400 font-normal ml-1.5">({item.count})</span>
+                    </span>
+                    <span className="num font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {formatMoney(item.amount, currency)}
+                      <span className="text-slate-400 font-normal ml-1.5">{formatPct(item.pct)}</span>
+                    </span>
+                  </div>
+                  <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-300"
+                      style={{ width: `${Math.min(100, item.pct)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="fintech-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Top Savings &amp; Investment Vehicles ({year})
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Where you built the most wealth across the year
+            </p>
+          </div>
+          {topWealth.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+              No savings or investment entries logged for {year} yet.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {topWealth.map((item) => (
+                <div key={`${item.type}-${item.category}`} className="space-y-1">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                      {item.category}
+                      <span
+                        className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                          item.type === 'investment'
+                            ? 'bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-300'
+                            : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300'
+                        }`}
+                      >
+                        {item.type === 'investment' ? 'Invest' : 'Savings'}
+                      </span>
+                    </span>
+                    <span className="num font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {formatMoney(item.amount, currency)}
+                      <span className="text-slate-400 font-normal ml-1.5">{formatPct(item.pct)}</span>
+                    </span>
+                  </div>
+                  <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        item.type === 'investment' ? 'bg-violet-500' : 'bg-emerald-500'
+                      }`}
+                      style={{ width: `${Math.min(100, item.pct)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

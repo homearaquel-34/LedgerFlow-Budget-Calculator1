@@ -3,10 +3,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
+  Pencil,
   PiggyBank,
   Plus,
   Search,
@@ -14,10 +16,16 @@ import {
   Trash2,
   TrendingUp,
   Wallet,
+  X,
 } from 'lucide-react';
 import type { ComputedMetrics, CurrencyCode } from '../types/budget';
 import { CURRENCIES, formatMoney, formatPct } from '../lib/budget';
-import type { ExpenseBucket, Transaction, TransactionType } from '../types/tracker';
+import type {
+  CustomCategoriesMap,
+  ExpenseBucket,
+  Transaction,
+  TransactionType,
+} from '../types/tracker';
 import {
   CATEGORY_PRESETS,
   DEFAULT_EXPENSE_BUCKET,
@@ -26,6 +34,7 @@ import {
   computeMonthlySummary,
   formatDateISO,
   formatTransactionDate,
+  getCategoriesForType,
   getMonthTransactions,
 } from '../lib/tracker';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -36,9 +45,12 @@ interface MonthlyTrackerProps {
   month: number; // 0-11
   currency: CurrencyCode;
   budgetMetrics: ComputedMetrics;
+  customCategories: CustomCategoriesMap;
+  onAddCustomCategory: (type: TransactionType, categoryName: string) => void;
   onChangeMonth: (year: number, month: number) => void;
   onChangeCurrency: (currency: CurrencyCode) => void;
   onAddTransaction: (tx: Omit<Transaction, 'id'>) => void;
+  onUpdateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id'>>) => void;
   onDeleteTransaction: (id: string) => void;
   onCopyFromLastMonth: () => void;
   onLogFromBudgetPlan: () => void;
@@ -62,9 +74,12 @@ export function MonthlyTracker({
   month,
   currency,
   budgetMetrics,
+  customCategories,
+  onAddCustomCategory,
   onChangeMonth,
   onChangeCurrency,
   onAddTransaction,
+  onUpdateTransaction,
   onDeleteTransaction,
   onCopyFromLastMonth,
   onLogFromBudgetPlan,
@@ -76,6 +91,18 @@ export function MonthlyTracker({
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  // Custom category inline adder
+  const [addingCustomCat, setAddingCustomCat] = useState(false);
+  const [customCatDraft, setCustomCatDraft] = useState('');
+
+  // Inline transaction editing state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDate, setEditDate] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editBucket, setEditBucket] = useState<ExpenseBucket>('needs');
+  const [editDescription, setEditDescription] = useState('');
+  const [editAmount, setEditAmount] = useState('');
 
   // Quick-add form state
   const [newType, setNewType] = useState<TransactionType>('expense');
@@ -106,11 +133,56 @@ export function MonthlyTracker({
   };
 
   const handleCategoryChange = (cat: string) => {
+    if (cat === '__add_custom__') {
+      setAddingCustomCat(true);
+      setCustomCatDraft('');
+      return;
+    }
     setNewCategory(cat);
     if (newType === 'expense' && DEFAULT_EXPENSE_BUCKET[cat]) {
       setNewBucket(DEFAULT_EXPENSE_BUCKET[cat]);
     }
   };
+
+  const handleSaveCustomCategory = () => {
+    const trimmed = customCatDraft.trim();
+    if (!trimmed) {
+      setAddingCustomCat(false);
+      return;
+    }
+    onAddCustomCategory(newType, trimmed);
+    setNewCategory(trimmed);
+    setAddingCustomCat(false);
+    setCustomCatDraft('');
+  };
+
+  const startEditing = (tx: Transaction) => {
+    setEditingId(tx.id);
+    setEditDate(tx.date);
+    setEditCategory(tx.category);
+    setEditBucket(tx.expenseBucket || 'needs');
+    setEditDescription(tx.description);
+    setEditAmount(String(tx.amount));
+  };
+
+  const saveEdit = (tx: Transaction) => {
+    const amt = Math.max(0, parseFloat(editAmount) || 0);
+    if (amt <= 0) return;
+    onUpdateTransaction(tx.id, {
+      date: editDate || tx.date,
+      datePrecision: editDate !== tx.date ? 'day' : tx.datePrecision,
+      category: editCategory || tx.category,
+      expenseBucket: tx.type === 'expense' ? editBucket : undefined,
+      description: editDescription.trim() || editCategory || tx.description,
+      amount: amt,
+    });
+    setEditingId(null);
+  };
+
+  const activeCategoryOptions = useMemo(
+    () => getCategoriesForType(newType, customCategories),
+    [newType, customCategories]
+  );
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -254,7 +326,7 @@ export function MonthlyTracker({
               aria-label="Currency"
               value={currency}
               onChange={(e) => onChangeCurrency(e.target.value as CurrencyCode)}
-              className="appearance-none h-10 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
+              className="appearance-none h-10 py-0 leading-10 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
             >
               {Object.values(CURRENCIES).map((c) => (
                 <option key={c.code} value={c.code}>
@@ -268,76 +340,76 @@ export function MonthlyTracker({
       </div>
 
       {/* 4 Elevated KPI Cards with Tinted Icon Badges */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Income */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Income
             </span>
-            <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center border border-blue-100 dark:border-blue-900/60">
+            <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center border border-blue-100 dark:border-blue-900/60 shrink-0">
               <Wallet className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
             <AnimatedNumber value={summary.income} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
             Net left: <span className={summary.net < 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}>{formatMoney(summary.net, currency)}</span>
           </p>
         </div>
 
         {/* Expenses */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Expenses
             </span>
-            <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center border border-rose-100 dark:border-rose-900/60">
+            <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center border border-rose-100 dark:border-rose-900/60 shrink-0">
               <ArrowDownRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
             <AnimatedNumber value={summary.expenses} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
             Needs {formatMoney(summary.needs, currency)} · Wants {formatMoney(summary.wants, currency)}
           </p>
         </div>
 
         {/* Savings */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Savings
             </span>
-            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center border border-emerald-100 dark:border-emerald-900/60">
+            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center border border-emerald-100 dark:border-emerald-900/60 shrink-0">
               <PiggyBank className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-emerald-600 dark:text-emerald-400 truncate">
+          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
             <AnimatedNumber value={summary.savings} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
-            Emergency &amp; sinking funds
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
+            Emergency &amp; sinking
           </p>
         </div>
 
         {/* Investments */}
-        <div className="fintech-card fintech-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Investments
             </span>
-            <span className="w-9 h-9 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 inline-flex items-center justify-center border border-violet-100 dark:border-violet-900/60">
+            <span className="w-9 h-9 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 inline-flex items-center justify-center border border-violet-100 dark:border-violet-900/60 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-violet-600 dark:text-violet-400 truncate">
+          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-violet-600 dark:text-violet-400">
             <AnimatedNumber value={summary.investments} format={fmtMoney} />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
-            Save + Invest rate:{' '}
+          <p className="text-xs text-slate-500 dark:text-slate-400 num">
+            Save+Invest:{' '}
             <span className="font-semibold text-slate-700 dark:text-slate-200">
               <AnimatedNumber value={summary.savingsAndInvestmentRate} format={fmtPct} />
             </span>
@@ -459,22 +531,61 @@ export function MonthlyTracker({
             />
           </div>
 
-          <div className={newType === 'expense' ? 'sm:col-span-3 space-y-1' : 'sm:col-span-3 space-y-1'}>
+          <div className="sm:col-span-3 space-y-1">
             <label htmlFor="tx-category" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Category
             </label>
-            <select
-              id="tx-category"
-              value={newCategory}
-              onChange={(e) => handleCategoryChange(e.target.value)}
-              className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              {CATEGORY_PRESETS[newType].map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+            {addingCustomCat ? (
+              <div className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={customCatDraft}
+                  onChange={(e) => setCustomCatDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSaveCustomCategory();
+                    } else if (e.key === 'Escape') {
+                      setAddingCustomCat(false);
+                    }
+                  }}
+                  placeholder="New category..."
+                  maxLength={36}
+                  autoFocus
+                  className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-blue-500 rounded-lg focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveCustomCategory}
+                  aria-label="Save custom category"
+                  className="h-10 w-9 inline-flex items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 shrink-0"
+                >
+                  <Check className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddingCustomCat(false)}
+                  aria-label="Cancel custom category"
+                  className="h-10 w-9 inline-flex items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <select
+                id="tx-category"
+                value={newCategory}
+                onChange={(e) => handleCategoryChange(e.target.value)}
+                className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                {activeCategoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+                <option value="__add_custom__">+ Add custom category...</option>
+              </select>
+            )}
           </div>
 
           {newType === 'expense' && (
@@ -715,6 +826,11 @@ export function MonthlyTracker({
                         : 'text-rose-600 dark:text-rose-400';
                 const prefix = tx.type === 'income' ? '+' : '-';
 
+                const isEditing = editingId === tx.id;
+                const editCatOptions = isEditing
+                  ? getCategoriesForType(tx.type, customCategories)
+                  : [];
+
                 return (
                   <motion.div
                     key={tx.id}
@@ -724,46 +840,143 @@ export function MonthlyTracker({
                     transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                     className="overflow-hidden"
                   >
-                    <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/35 transition-colors">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="num text-xs font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 w-20">
-                          {formatTransactionDate(tx)}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                              {tx.description}
-                            </span>
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                    {isEditing ? (
+                      <div className="px-4 sm:px-5 py-3.5 bg-blue-50/50 dark:bg-blue-950/25 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                        <div className="md:col-span-2">
+                          <input
+                            type="date"
+                            value={editDate}
+                            onChange={(e) => setEditDate(e.target.value)}
+                            aria-label="Edit date"
+                            className="num w-full h-9 px-2 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
+                          />
+                        </div>
+                        <div className="md:col-span-3">
+                          <input
+                            type="text"
+                            value={editDescription}
+                            onChange={(e) => setEditDescription(e.target.value)}
+                            aria-label="Edit description"
+                            className="w-full h-9 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
+                          />
+                        </div>
+                        <div className={tx.type === 'expense' ? 'md:col-span-2' : 'md:col-span-3'}>
+                          <select
+                            value={editCategory}
+                            onChange={(e) => setEditCategory(e.target.value)}
+                            aria-label="Edit category"
+                            className="w-full h-9 px-2 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
+                          >
+                            {editCatOptions.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        {tx.type === 'expense' && (
+                          <div className="md:col-span-1">
+                            <select
+                              value={editBucket}
+                              onChange={(e) => setEditBucket(e.target.value as ExpenseBucket)}
+                              aria-label="Edit bucket"
+                              className="w-full h-9 px-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
                             >
-                              {meta.label}
-                              {tx.type === 'expense' && tx.expenseBucket
-                                ? ` · ${tx.expenseBucket === 'needs' ? 'Need' : 'Want'}`
-                                : ''}
-                            </span>
+                              <option value="needs">Need</option>
+                              <option value="wants">Want</option>
+                            </select>
                           </div>
-                          <span className="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                            {tx.category}
-                          </span>
+                        )}
+                        <div className="md:col-span-2">
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="any"
+                            value={editAmount}
+                            onChange={(e) => setEditAmount(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                saveEdit(tx);
+                              } else if (e.key === 'Escape') {
+                                setEditingId(null);
+                              }
+                            }}
+                            aria-label="Edit amount"
+                            className="num w-full h-9 px-2.5 text-xs sm:text-sm font-semibold text-right text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
+                          />
+                        </div>
+                        <div className="md:col-span-2 flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(tx)}
+                            className="apple-tap h-9 px-2.5 inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            aria-label="Cancel edit"
+                            className="apple-tap h-9 w-9 inline-flex items-center justify-center text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
+                    ) : (
+                      <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/35 transition-colors">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="num text-xs font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 w-20">
+                            {formatTransactionDate(tx)}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                {tx.description}
+                              </span>
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.badgeBg} ${meta.badgeText}`}
+                              >
+                                {meta.label}
+                                {tx.type === 'expense' && tx.expenseBucket
+                                  ? ` · ${tx.expenseBucket === 'needs' ? 'Need' : 'Want'}`
+                                  : ''}
+                              </span>
+                            </div>
+                            <span className="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {tx.category}
+                            </span>
+                          </div>
+                        </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className={`num text-sm sm:text-base font-bold whitespace-nowrap ${amountTone}`}>
-                          {prefix}
-                          {formatMoney(tx.amount, currency)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteTransaction(tx.id)}
-                          aria-label={`Delete ${tx.description}`}
-                          className="no-print h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                          <span className={`num text-sm sm:text-base font-bold whitespace-nowrap mr-1 ${amountTone}`}>
+                            {prefix}
+                            {formatMoney(tx.amount, currency)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => startEditing(tx)}
+                            aria-label={`Edit ${tx.description}`}
+                            title="Edit entry"
+                            className="no-print apple-tap h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteTransaction(tx.id)}
+                            aria-label={`Delete ${tx.description}`}
+                            title="Delete entry"
+                            className="no-print apple-tap h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </motion.div>
                 );
               })}

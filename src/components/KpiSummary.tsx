@@ -62,7 +62,7 @@ export function KpiSummary({
       {/* 4 KPI Summary Cards */}
       <div
         aria-label="Key financial metrics"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
       >
         {/* KPI 1: Total Income */}
         <div className="print-card fintech-card rounded-xl p-5 flex flex-col justify-between gap-2 transition-colors">
@@ -70,7 +70,7 @@ export function KpiSummary({
             <span>Total Income</span>
             <span className="text-slate-400 dark:text-slate-500">{period.label}</span>
           </div>
-          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
             <AnimatedNumber value={m.incomeView} format={fmtMoney} />
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
@@ -86,7 +86,7 @@ export function KpiSummary({
               <AnimatedNumber value={m.expensesPct} format={fmtPct} /> of income
             </span>
           </div>
-          <div className="num text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+          <div className="num text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
             <AnimatedNumber value={m.expensesView} format={fmtMoney} />
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
@@ -106,7 +106,7 @@ export function KpiSummary({
             <span>Net Cash Flow</span>
             <span className={`font-semibold ${netStatusClass}`}>{netStatus}</span>
           </div>
-          <div className={`num text-2xl sm:text-[26px] font-bold tracking-tight truncate ${netValueClass}`}>
+          <div className={`num text-xl sm:text-2xl font-bold tracking-tight ${netValueClass}`}>
             <AnimatedNumber value={m.netView} format={fmtMoney} />
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">
@@ -122,7 +122,7 @@ export function KpiSummary({
             <span>Savings Rate</span>
             <span className="text-slate-400 dark:text-slate-500">Target 20%</span>
           </div>
-          <div className={`num text-2xl sm:text-[26px] font-bold tracking-tight truncate ${savingsRateClass}`}>
+          <div className={`num text-xl sm:text-2xl font-bold tracking-tight ${savingsRateClass}`}>
             <AnimatedNumber value={m.savingsPct} format={fmtPct} />
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 num truncate">

@@ -23,6 +23,7 @@ interface HeaderProps {
 const TAB_TITLES: Record<WorkspaceTab, string> = {
   monthly: 'Monthly Tracker',
   yearly: 'Yearly Overview',
+  goals: 'Goals',
   planner: 'Budget Planner',
   guide: 'User Guide',
 };

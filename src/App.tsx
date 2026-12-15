@@ -10,7 +10,13 @@ import type {
   IncomeItem,
   PeriodKey,
 } from './types/budget';
-import type { Transaction, WorkspaceTab } from './types/tracker';
+import type {
+  CustomCategoriesMap,
+  FinancialGoal,
+  Transaction,
+  TransactionType,
+  WorkspaceTab,
+} from './types/tracker';
 import {
   CURRENCIES,
   THEME_STORAGE_KEY,
@@ -31,8 +37,12 @@ import {
   exportTransactionsCSV,
   formatDateISO,
   getMonthTransactions,
+  loadCustomCategories,
+  loadGoals,
   loadTransactions,
   parseDateParts,
+  saveCustomCategories,
+  saveGoals,
   saveTransactions,
 } from './lib/tracker';
 import { Header } from './components/Header';
@@ -41,6 +51,7 @@ import { LandingPage } from './components/LandingPage';
 import { BanknoteBackground } from './components/BanknoteBackground';
 import { MonthlyTracker } from './components/MonthlyTracker';
 import { YearlyOverview } from './components/YearlyOverview';
+import { GoalsSection } from './components/GoalsSection';
 import { UserGuide } from './components/UserGuide';
 import { KpiSummary } from './components/KpiSummary';
 import { ModeAndCharts } from './components/ModeAndCharts';
@@ -93,9 +104,13 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>(() =>
     loadTransactions(state.currency)
   );
+  const [goals, setGoals] = useState<FinancialGoal[]>(() => loadGoals(state.currency));
+  const [customCategories, setCustomCategories] = useState<CustomCategoriesMap>(() =>
+    loadCustomCategories()
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   // Sync budget state to localStorage
@@ -107,6 +122,16 @@ export default function App() {
   useEffect(() => {
     saveTransactions(transactions);
   }, [transactions]);
+
+  // Sync goals to localStorage
+  useEffect(() => {
+    saveGoals(goals);
+  }, [goals]);
+
+  // Sync custom categories to localStorage
+  useEffect(() => {
+    saveCustomCategories(customCategories);
+  }, [customCategories]);
 
   // Sync theme to documentElement & localStorage
   useEffect(() => {
@@ -125,14 +150,17 @@ export default function App() {
 
   const metrics = useMemo(() => computeMetrics(state), [state]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
+  const showToast = (message: string, onUndo?: () => void) => {
+    setToast({ message, onUndo });
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
     }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-    }, 4200);
+    toastTimerRef.current = window.setTimeout(
+      () => {
+        setToast(null);
+      },
+      onUndo ? 6000 : 4200
+    );
   };
 
   // Smart CSV export based on active workspace
@@ -168,8 +196,8 @@ export default function App() {
 
   // JSON Backup & Restore
   const handleExportBackup = () => {
-    exportBackupJSON(state, transactions);
-    showToast('Full JSON backup downloaded (transactions + budget plan).');
+    exportBackupJSON(state, transactions, goals, customCategories);
+    showToast('Full JSON backup downloaded (transactions, goals & budget plan).');
   };
 
   const handleImportBackup = (file: File) => {
@@ -180,6 +208,12 @@ export default function App() {
         if (parsed && parsed.budgetState && Array.isArray(parsed.transactions)) {
           setState(parsed.budgetState);
           setTransactions(parsed.transactions);
+          if (Array.isArray(parsed.goals)) {
+            setGoals(parsed.goals);
+          }
+          if (parsed.customCategories && typeof parsed.customCategories === 'object') {
+            setCustomCategories(parsed.customCategories);
+          }
           showToast(`Restored backup with ${parsed.transactions.length} transactions.`);
         } else {
           showToast('Invalid backup file format.');
@@ -189,6 +223,32 @@ export default function App() {
       }
     };
     reader.readAsText(file);
+  };
+
+  const handleAddCustomCategory = (type: TransactionType, categoryName: string) => {
+    setCustomCategories((prev) => {
+      const existing = prev[type] || [];
+      if (existing.includes(categoryName)) return prev;
+      return { ...prev, [type]: [...existing, categoryName] };
+    });
+    showToast(`Added custom category "${categoryName}".`);
+  };
+
+  const handleAddGoal = (goal: Omit<FinancialGoal, 'id'>) => {
+    setGoals((prev) => [...prev, { ...goal, id: uid() }]);
+    showToast(`Created goal "${goal.name}".`);
+  };
+
+  const handleDeleteGoal = (id: string) => {
+    const snapshot = goals;
+    const removed = goals.find((g) => g.id === id);
+    setGoals((prev) => prev.filter((g) => g.id !== id));
+    if (removed) {
+      showToast(`Deleted goal "${removed.name}".`, () => {
+        setGoals(snapshot);
+        setToast(null);
+      });
+    }
   };
 
   // Tracker handlers
@@ -203,8 +263,21 @@ export default function App() {
     showToast(`Logged ${tx.description} (${formatMoney(tx.amount, state.currency)}).`);
   };
 
+  const handleUpdateTransaction = (id: string, patch: Partial<Omit<Transaction, 'id'>>) => {
+    setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    showToast('Transaction updated.');
+  };
+
   const handleDeleteTransaction = (id: string) => {
+    const snapshot = transactions;
+    const removed = transactions.find((t) => t.id === id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
+    if (removed) {
+      showToast(`Deleted "${removed.description}".`, () => {
+        setTransactions(snapshot);
+        setToast(null);
+      });
+    }
   };
 
   const handleCopyFromLastMonth = () => {
@@ -314,18 +387,26 @@ export default function App() {
   };
 
   const handleClearMonthLogs = () => {
+    const snapshot = transactions;
     setTransactions((prev) =>
       prev.filter((t) => {
         const parts = parseDateParts(t.date);
         return !parts || parts.year !== selectedYear || parts.month !== selectedMonth;
       })
     );
-    showToast(`Cleared all logs for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`);
+    showToast(`Cleared all logs for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`, () => {
+      setTransactions(snapshot);
+      setToast(null);
+    });
   };
 
   const handleClearAllLogs = () => {
+    const snapshot = transactions;
     setTransactions([]);
-    showToast('All tracked logs have been deleted.');
+    showToast('All tracked logs have been deleted.', () => {
+      setTransactions(snapshot);
+      setToast(null);
+    });
   };
 
   const handleLoadSampleYear = () => {
@@ -511,6 +592,8 @@ export default function App() {
               activeTab={activeTab}
               onSelectTab={handleSelectTab}
               onOpenLanding={() => setShowLanding(true)}
+              onExportBackup={handleExportBackup}
+              onImportBackup={handleImportBackup}
               collapsed={sidebarCollapsed}
               onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
               mobileOpen={mobileSidebarOpen}
@@ -530,9 +613,9 @@ export default function App() {
               />
 
               <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
-          {/* Global Feedback Toast Banner */}
+          {/* Global Feedback Toast Banner (with optional One-Click Undo) */}
           <AnimatePresence>
-            {toastMessage && (
+            {toast && (
               <motion.div
                 role="status"
                 aria-live="polite"
@@ -543,14 +626,25 @@ export default function App() {
                 className="no-print overflow-hidden"
               >
                 <div className="bg-slate-900 dark:bg-slate-800 text-white dark:text-slate-100 border border-slate-800 dark:border-slate-700 text-sm font-medium px-4 py-3 rounded-xl flex items-center justify-between gap-4 shadow-sm">
-                  <span>{toastMessage}</span>
-                  <button
-                    type="button"
-                    onClick={() => setToastMessage(null)}
-                    className="text-xs text-slate-300 dark:text-slate-400 hover:text-white dark:hover:text-slate-100 underline whitespace-nowrap shrink-0"
-                  >
-                    Dismiss
-                  </button>
+                  <span>{toast.message}</span>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {toast.onUndo && (
+                      <button
+                        type="button"
+                        onClick={toast.onUndo}
+                        className="apple-tap px-2.5 py-1 text-xs font-bold text-slate-900 bg-white hover:bg-slate-100 rounded-lg whitespace-nowrap"
+                      >
+                        Undo
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setToast(null)}
+                      className="text-xs text-slate-300 dark:text-slate-400 hover:text-white dark:hover:text-slate-100 underline whitespace-nowrap"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -572,12 +666,15 @@ export default function App() {
                   month={selectedMonth}
                   currency={state.currency}
                   budgetMetrics={metrics}
+                  customCategories={customCategories}
+                  onAddCustomCategory={handleAddCustomCategory}
                   onChangeMonth={(y, m) => {
                     setSelectedYear(y);
                     setSelectedMonth(m);
                   }}
                   onChangeCurrency={(c) => setState((prev) => ({ ...prev, currency: c }))}
                   onAddTransaction={handleAddTransaction}
+                  onUpdateTransaction={handleUpdateTransaction}
                   onDeleteTransaction={handleDeleteTransaction}
                   onCopyFromLastMonth={handleCopyFromLastMonth}
                   onLogFromBudgetPlan={handleLogFromBudgetPlan}
@@ -607,6 +704,25 @@ export default function App() {
                     setSelectedMonth(m);
                     handleSelectTab('monthly');
                   }}
+                />
+              </motion.div>
+            )}
+
+            {activeTab === 'goals' && (
+              <motion.div
+                key="goals"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <GoalsSection
+                  goals={goals}
+                  transactions={transactions}
+                  currency={state.currency}
+                  customCategories={customCategories}
+                  onAddGoal={handleAddGoal}
+                  onDeleteGoal={handleDeleteGoal}
                 />
               </motion.div>
             )}
@@ -789,7 +905,7 @@ export default function App() {
                             onChange={(e) =>
                               setState((prev) => ({ ...prev, currency: e.target.value as CurrencyCode }))
                             }
-                            className="appearance-none w-full h-[46px] pl-3 pr-9 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 cursor-pointer"
+                            className="appearance-none w-full h-[46px] py-0 leading-[46px] pl-3 pr-9 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 cursor-pointer"
                           >
                             {Object.values(CURRENCIES).map((c) => (
                               <option key={c.code} value={c.code}>

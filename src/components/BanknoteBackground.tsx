@@ -36,6 +36,14 @@ const TAB_MOOD: Record<
     rippleRing: 'border-amber-400/55 dark:border-amber-300/45',
     rippleGlow: 'from-amber-400/22 via-emerald-400/10 to-transparent',
   },
+  goals: {
+    orbTop:
+      'from-emerald-400/26 via-teal-300/18 to-amber-400/18 dark:from-emerald-500/24 dark:via-teal-500/16 dark:to-amber-500/16',
+    orbBottom:
+      'from-violet-500/18 via-emerald-400/16 to-amber-300/14 dark:from-violet-600/18 dark:via-emerald-500/16 dark:to-amber-500/12',
+    rippleRing: 'border-emerald-400/55 dark:border-emerald-300/45',
+    rippleGlow: 'from-emerald-400/24 via-amber-400/12 to-transparent',
+  },
   planner: {
     orbTop:
       'from-violet-400/24 via-indigo-400/18 to-blue-500/18 dark:from-violet-500/24 dark:via-indigo-500/16 dark:to-blue-600/20',

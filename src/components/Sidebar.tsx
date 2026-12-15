@@ -1,12 +1,16 @@
+import { useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BarChart3,
   BookOpen,
   Calculator,
   CalendarDays,
+  HardDriveDownload,
+  HardDriveUpload,
   PanelLeftClose,
   PanelLeftOpen,
   Sparkles,
+  Target,
   X,
 } from 'lucide-react';
 import type { WorkspaceTab } from '../types/tracker';
@@ -15,6 +19,8 @@ interface SidebarProps {
   activeTab: WorkspaceTab;
   onSelectTab: (tab: WorkspaceTab) => void;
   onOpenLanding: () => void;
+  onExportBackup: () => void;
+  onImportBackup: (file: File) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
   mobileOpen: boolean;
@@ -28,6 +34,7 @@ const WORKSPACE_ITEMS: Array<{
 }> = [
   { key: 'monthly', label: 'Monthly Tracker', icon: CalendarDays },
   { key: 'yearly', label: 'Yearly Overview', icon: BarChart3 },
+  { key: 'goals', label: 'Goals', icon: Target },
   { key: 'planner', label: 'Budget Planner', icon: Calculator },
 ];
 
@@ -41,11 +48,14 @@ export function Sidebar({
   activeTab,
   onSelectTab,
   onOpenLanding,
+  onExportBackup,
+  onImportBackup,
   collapsed,
   onToggleCollapse,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const mobileFileInputRef = useRef<HTMLInputElement>(null);
   const handleNavClick = (tab: WorkspaceTab) => {
     onSelectTab(tab);
     onCloseMobile();
@@ -178,6 +188,46 @@ export function Sidebar({
 
         {/* Bottom Controls */}
         <div className="p-2.5 border-t border-slate-200/80 dark:border-slate-800/80 space-y-1">
+          {isMobileDrawer && (
+            <>
+              <input
+                ref={mobileFileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    onImportBackup(file);
+                    e.target.value = '';
+                    onCloseMobile();
+                  }
+                }}
+              />
+              <div className="grid grid-cols-2 gap-1.5 pb-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExportBackup();
+                    onCloseMobile();
+                  }}
+                  className="apple-tap flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-800"
+                >
+                  <HardDriveDownload className="w-3.5 h-3.5 shrink-0" />
+                  <span>Backup</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => mobileFileInputRef.current?.click()}
+                  className="apple-tap flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-800"
+                >
+                  <HardDriveUpload className="w-3.5 h-3.5 shrink-0" />
+                  <span>Restore</span>
+                </button>
+              </div>
+            </>
+          )}
+
           <button
             type="button"
             onClick={() => {
