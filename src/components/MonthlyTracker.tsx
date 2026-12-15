@@ -537,10 +537,10 @@ export function MonthlyTracker({
           <div className="sm:col-span-1">
             <button
               type="submit"
-              className="w-full h-10 px-3 inline-flex items-center justify-center gap-1 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs shadow-blue-600/20 transition-colors"
+              className="apple-gloss-btn w-full h-10 px-3 inline-flex items-center justify-center gap-1 text-sm font-semibold text-white rounded-xl cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span className="sm:hidden lg:inline">Add</span>
+              <Plus className="relative z-10 w-4 h-4" />
+              <span className="relative z-10 sm:hidden lg:inline">Add</span>
             </button>
           </div>
         </div>

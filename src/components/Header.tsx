@@ -40,7 +40,7 @@ export function Header({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <header className="no-print sticky top-0 z-20 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+    <header className="no-print sticky top-0 z-20 apple-glass-chrome border-b border-white/70 dark:border-white/10 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Left: Mobile Menu + Brand / Desktop Workspace Breadcrumb */}
         <div className="flex items-center gap-3 min-w-0">
@@ -104,7 +104,7 @@ export function Header({
             onClick={onExportBackup}
             title="Download JSON Backup"
             aria-label="Download JSON Backup"
-            className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="apple-tap hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/80 dark:border-white/12 bg-white/75 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white shadow-2xs"
           >
             <HardDriveDownload className="w-4 h-4" />
           </button>
@@ -114,7 +114,7 @@ export function Header({
             onClick={() => fileInputRef.current?.click()}
             title="Restore JSON Backup"
             aria-label="Restore JSON Backup"
-            className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="apple-tap hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/80 dark:border-white/12 bg-white/75 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white shadow-2xs"
           >
             <HardDriveUpload className="w-4 h-4" />
           </button>
@@ -124,7 +124,7 @@ export function Header({
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="apple-tap h-9 w-9 inline-flex items-center justify-center rounded-xl border border-white/80 dark:border-white/12 bg-white/75 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white shadow-2xs"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -132,11 +132,11 @@ export function Header({
           <button
             type="button"
             onClick={onExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg shadow-xs shadow-blue-600/20 transition-colors whitespace-nowrap shrink-0 h-9"
+            className="apple-gloss-btn inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white rounded-full whitespace-nowrap shrink-0 h-9 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="hidden sm:inline">Export CSV</span>
-            <span className="sm:hidden">CSV</span>
+            <Download className="relative z-10 w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="relative z-10 hidden sm:inline">Export CSV</span>
+            <span className="relative z-10 sm:hidden">CSV</span>
           </button>
         </div>
       </div>

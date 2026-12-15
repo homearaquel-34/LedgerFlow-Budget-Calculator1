@@ -83,6 +83,7 @@ export default function App() {
   const now = new Date();
   const [showLanding, setShowLanding] = useState<boolean>(getInitialShowLanding);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('monthly');
+  const [tabPulseKey, setTabPulseKey] = useState<number>(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
@@ -456,9 +457,15 @@ export default function App() {
     showToast('Current what-if values saved as your new baseline.');
   };
 
+  const handleSelectTab = (tab: WorkspaceTab) => {
+    setActiveTab(tab);
+    setTabPulseKey((prev) => prev + 1);
+  };
+
   const handleEnterApp = (targetTab: WorkspaceTab = 'monthly') => {
     setActiveTab(targetTab);
     setShowLanding(false);
+    setTabPulseKey((prev) => prev + 1);
     try {
       sessionStorage.setItem(SESSION_ENTERED_KEY, 'true');
     } catch {
@@ -493,11 +500,16 @@ export default function App() {
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="relative min-h-screen flex fintech-ambient text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
           >
-            <BanknoteBackground currency={state.currency} variant="dashboard" />
+            <BanknoteBackground
+              currency={state.currency}
+              variant="dashboard"
+              activeTab={activeTab}
+              rippleKey={tabPulseKey}
+            />
 
             <Sidebar
               activeTab={activeTab}
-              onSelectTab={setActiveTab}
+              onSelectTab={handleSelectTab}
               onOpenLanding={() => setShowLanding(true)}
               collapsed={sidebarCollapsed}
               onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
@@ -572,7 +584,7 @@ export default function App() {
                   onLoadSampleYear={handleLoadSampleYear}
                   onClearMonthLogs={handleClearMonthLogs}
                   onClearAllLogs={handleClearAllLogs}
-                  onOpenYearly={() => setActiveTab('yearly')}
+                  onOpenYearly={() => handleSelectTab('yearly')}
                 />
               </motion.div>
             )}
@@ -593,7 +605,7 @@ export default function App() {
                   onSelectMonth={(y, m) => {
                     setSelectedYear(y);
                     setSelectedMonth(m);
-                    setActiveTab('monthly');
+                    handleSelectTab('monthly');
                   }}
                 />
               </motion.div>
@@ -844,7 +856,7 @@ export default function App() {
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               >
                 <UserGuide
-                  onNavigate={setActiveTab}
+                  onNavigate={handleSelectTab}
                   onExportBackup={handleExportBackup}
                 />
               </motion.div>

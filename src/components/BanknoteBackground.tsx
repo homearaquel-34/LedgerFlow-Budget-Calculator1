@@ -1,16 +1,59 @@
 import { useMemo } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { CurrencyCode } from '../types/budget';
 import { CURRENCIES } from '../lib/budget';
+import type { WorkspaceTab } from '../types/tracker';
 
 interface BanknoteBackgroundProps {
   currency: CurrencyCode;
   variant?: 'landing' | 'dashboard';
+  activeTab?: WorkspaceTab;
+  rippleKey?: number;
 }
 
-/**
- * Generates a closed SVG path for a real banknote-style guilloché rosette
- * using a smooth parametric spirograph curve.
- */
+const TAB_MOOD: Record<
+  WorkspaceTab,
+  {
+    orbTop: string;
+    orbBottom: string;
+    rippleRing: string;
+    rippleGlow: string;
+  }
+> = {
+  monthly: {
+    orbTop:
+      'from-emerald-400/22 via-sky-400/16 to-blue-500/18 dark:from-emerald-500/22 dark:via-sky-500/14 dark:to-blue-600/20',
+    orbBottom:
+      'from-blue-500/18 via-emerald-400/15 to-amber-300/12 dark:from-blue-600/18 dark:via-emerald-500/15 dark:to-amber-500/10',
+    rippleRing: 'border-emerald-400/50 dark:border-emerald-300/40',
+    rippleGlow: 'from-emerald-400/20 via-blue-400/10 to-transparent',
+  },
+  yearly: {
+    orbTop:
+      'from-amber-400/26 via-yellow-300/16 to-emerald-500/18 dark:from-amber-500/22 dark:via-yellow-500/12 dark:to-emerald-500/18',
+    orbBottom:
+      'from-emerald-500/20 via-amber-400/16 to-orange-300/12 dark:from-emerald-500/18 dark:via-amber-500/14 dark:to-orange-500/10',
+    rippleRing: 'border-amber-400/55 dark:border-amber-300/45',
+    rippleGlow: 'from-amber-400/22 via-emerald-400/10 to-transparent',
+  },
+  planner: {
+    orbTop:
+      'from-violet-400/24 via-indigo-400/18 to-blue-500/18 dark:from-violet-500/24 dark:via-indigo-500/16 dark:to-blue-600/20',
+    orbBottom:
+      'from-blue-500/20 via-violet-400/16 to-fuchsia-300/12 dark:from-blue-600/18 dark:via-violet-500/16 dark:to-fuchsia-500/10',
+    rippleRing: 'border-violet-400/55 dark:border-violet-300/45',
+    rippleGlow: 'from-violet-400/22 via-blue-400/10 to-transparent',
+  },
+  guide: {
+    orbTop:
+      'from-teal-400/24 via-cyan-300/16 to-emerald-500/18 dark:from-teal-500/22 dark:via-cyan-500/14 dark:to-emerald-500/18',
+    orbBottom:
+      'from-emerald-400/18 via-teal-400/16 to-sky-300/12 dark:from-emerald-500/18 dark:via-teal-500/14 dark:to-sky-500/10',
+    rippleRing: 'border-teal-400/55 dark:border-teal-300/45',
+    rippleGlow: 'from-teal-400/22 via-emerald-400/10 to-transparent',
+  },
+};
+
 function buildGuillochePath(
   cx: number,
   cy: number,
@@ -23,7 +66,8 @@ function buildGuillochePath(
   const pts: string[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = (i / steps) * Math.PI * 2;
-    const r = baseR + amp * Math.sin(petals * t + phase) + (amp * 0.32) * Math.cos(petals * 2 * t);
+    const r =
+      baseR + amp * Math.sin(petals * t + phase) + amp * 0.32 * Math.cos(petals * 2 * t);
     const x = cx + r * Math.cos(t);
     const y = cy + r * Math.sin(t);
     pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
@@ -34,9 +78,13 @@ function buildGuillochePath(
 export function BanknoteBackground({
   currency,
   variant = 'dashboard',
+  activeTab = 'monthly',
+  rippleKey = 0,
 }: BanknoteBackgroundProps) {
+  const prefersReducedMotion = useReducedMotion();
   const symbol = CURRENCIES[currency]?.symbol || '₱';
   const isLanding = variant === 'landing';
+  const mood = TAB_MOOD[activeTab] || TAB_MOOD.monthly;
 
   const rosettePaths = useMemo(
     () => [
@@ -62,23 +110,43 @@ export function BanknoteBackground({
       aria-hidden="true"
       className="no-print banknote-bg pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* 1. Luminous Banknote Emerald, Gold & Sapphire Atmospheric Glows */}
+      {/* 1. Dynamic Tab-Reactive Luminous Color-Mood Orbs */}
       <div
-        className={`absolute -top-36 right-[-8%] w-[640px] h-[520px] rounded-full blur-3xl animate-aura-drift ${
+        className={`absolute -top-36 right-[-8%] w-[680px] h-[540px] rounded-full blur-3xl animate-aura-drift transition-all duration-700 ease-out bg-gradient-to-bl ${
           isLanding
-            ? 'bg-gradient-to-bl from-emerald-400/24 via-amber-300/18 to-blue-500/18 dark:from-emerald-500/22 dark:via-amber-500/12 dark:to-blue-600/18'
-            : 'bg-gradient-to-bl from-emerald-400/16 via-amber-300/12 to-blue-500/12 dark:from-emerald-500/16 dark:via-amber-500/9 dark:to-blue-600/14'
+            ? 'from-emerald-400/26 via-amber-300/18 to-blue-500/20 dark:from-emerald-500/24 dark:via-amber-500/14 dark:to-blue-600/20'
+            : mood.orbTop
         }`}
       />
       <div
-        className={`absolute -bottom-44 left-[-6%] w-[620px] h-[500px] rounded-full blur-3xl animate-aura-drift-reverse ${
+        className={`absolute -bottom-44 left-[-6%] w-[660px] h-[520px] rounded-full blur-3xl animate-aura-drift-reverse transition-all duration-700 ease-out bg-gradient-to-tr ${
           isLanding
-            ? 'bg-gradient-to-tr from-blue-500/20 via-emerald-400/18 to-amber-300/16 dark:from-blue-600/20 dark:via-emerald-500/16 dark:to-amber-500/10'
-            : 'bg-gradient-to-tr from-blue-500/14 via-emerald-400/12 to-amber-300/10 dark:from-blue-600/14 dark:via-emerald-500/12 dark:to-amber-500/8'
+            ? 'from-blue-500/22 via-emerald-400/18 to-amber-300/16 dark:from-blue-600/22 dark:via-emerald-500/18 dark:to-amber-500/12'
+            : mood.orbBottom
         }`}
       />
 
-      {/* 2. Fine Accounting Ledger Grid + Security Micro-Dot Mesh */}
+      {/* 2. Expanding Liquid Glass Ripple Wave on Tab Click */}
+      {!prefersReducedMotion && !isLanding && (
+        <AnimatePresence>
+          {rippleKey > 0 && (
+            <motion.div
+              key={rippleKey}
+              initial={{ scale: 0.15, opacity: 0.72 }}
+              animate={{ scale: 2.35, opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute top-[22%] left-[18%] -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full"
+            >
+              <div
+                className={`w-full h-full rounded-full border-2 ${mood.rippleRing} bg-radial ${mood.rippleGlow} shadow-[inset_0_0_40px_rgba(255,255,255,0.28)]`}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
+
+      {/* 3. Fine Accounting Ledger Grid + Security Micro-Dot Mesh */}
       <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern
@@ -104,13 +172,11 @@ export function BanknoteBackground({
         <rect width="100%" height="100%" fill={`url(#ledger-grid-${variant})`} />
       </svg>
 
-      {/* 3. Sweeping Banknote Security Ribbon Waves */}
+      {/* 4. Sweeping Banknote Security Ribbon Waves */}
       <svg
         viewBox="0 0 1440 900"
         preserveAspectRatio="none"
-        className={`absolute inset-0 w-full h-full ${
-          isLanding ? 'opacity-90' : 'opacity-70'
-        }`}
+        className={`absolute inset-0 w-full h-full ${isLanding ? 'opacity-90' : 'opacity-70'}`}
         xmlns="http://www.w3.org/2000/svg"
       >
         <g
@@ -132,12 +198,16 @@ export function BanknoteBackground({
         </g>
       </svg>
 
-      {/* 4. Top-Right Banknote Guilloché Medallion + Embossed Currency Watermark */}
-      <div
+      {/* 5. Top-Right Banknote Guilloché Medallion (pulses gently on tab click) */}
+      <motion.div
+        key={`medallion-${rippleKey}`}
+        initial={prefersReducedMotion || rippleKey === 0 ? false : { scale: 1.045 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 160, damping: 20 }}
         className={`absolute -top-24 -right-24 w-[440px] h-[440px] sm:w-[520px] sm:h-[520px] ${
           isLanding
             ? 'opacity-[0.22] dark:opacity-[0.20]'
-            : 'opacity-[0.14] dark:opacity-[0.13]'
+            : 'opacity-[0.15] dark:opacity-[0.14]'
         }`}
       >
         <svg
@@ -173,20 +243,19 @@ export function BanknoteBackground({
           </g>
         </svg>
 
-        {/* Upright Embossed Currency Watermark inside Medallion */}
         <div className="absolute inset-0 flex items-center justify-center">
           <span className="num text-7xl sm:text-8xl font-bold text-emerald-800/45 dark:text-emerald-300/35 tracking-tighter">
             {symbol}
           </span>
         </div>
-      </div>
+      </motion.div>
 
-      {/* 5. Bottom-Left Secondary Guilloché Seal + Watermark */}
+      {/* 6. Bottom-Left Secondary Guilloché Seal + Watermark */}
       <div
         className={`absolute -bottom-28 -left-24 w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] ${
           isLanding
             ? 'opacity-[0.20] dark:opacity-[0.18]'
-            : 'opacity-[0.12] dark:opacity-[0.11]'
+            : 'opacity-[0.13] dark:opacity-[0.12]'
         }`}
       >
         <svg

@@ -114,19 +114,19 @@ export function Sidebar({
                   onClick={() => handleNavClick(item.key)}
                   title={isCompact ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 ${
+                  className={`apple-tap relative w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 ${
                     isCompact ? 'justify-center px-0' : ''
                   } ${
                     active
                       ? 'text-blue-700 dark:text-blue-300'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-800/50'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId={isMobileDrawer ? 'mobile-sidebar-pill' : 'desktop-sidebar-pill'}
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800/60"
+                      className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/[0.10] border border-white/90 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_12px_-4px_rgba(37,99,235,0.2)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_-4px_rgba(0,0,0,0.45)]"
                     />
                   )}
                   <Icon className="relative z-10 w-4 h-4 shrink-0" />
@@ -153,19 +153,19 @@ export function Sidebar({
                   onClick={() => handleNavClick(item.key)}
                   title={isCompact ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 ${
+                  className={`apple-tap relative w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600 ${
                     isCompact ? 'justify-center px-0' : ''
                   } ${
                     active
                       ? 'text-emerald-700 dark:text-emerald-300'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-800/50'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId={isMobileDrawer ? 'mobile-sidebar-pill' : 'desktop-sidebar-pill'}
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60"
+                      className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/[0.10] border border-white/90 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_12px_-4px_rgba(16,185,129,0.22)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_-4px_rgba(0,0,0,0.45)]"
                     />
                   )}
                   <Icon className="relative z-10 w-4 h-4 shrink-0" />
@@ -222,7 +222,7 @@ export function Sidebar({
     <>
       {/* Desktop Sticky Collapsible Sidebar */}
       <aside
-        className={`no-print hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-r border-slate-200/80 dark:border-slate-800/80 transition-[width] duration-200 ease-out z-30 ${
+        className={`no-print hidden lg:flex flex-col shrink-0 sticky top-0 h-screen apple-glass-chrome border-r border-white/70 dark:border-white/10 transition-[width] duration-200 ease-out z-30 ${
           collapsed ? 'w-[72px]' : 'w-64'
         }`}
       >

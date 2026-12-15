@@ -46,30 +46,47 @@
   text-wrap: balance;
 }
 
-/* Refined Modern Fintech ambient top wash (complements BanknoteBackground) */
+/* Apple Liquid Glass canvas base */
 .fintech-ambient {
-  background-color: #F4F7F6;
+  background-color: #EEF3F6;
 }
 
 .dark .fintech-ambient {
-  background-color: #070E18;
+  background-color: #060B14;
 }
 
-/* Frosted-glass card elevation so Banknote Guilloché softly peeks through */
+/* Apple Liquid Glass card surface (saturated blur + crisp specular top rim) */
 .fintech-card {
-  background-color: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(203, 213, 225, 0.72);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px -12px rgba(15, 23, 42, 0.08);
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.66) 100%
+  );
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.04),
+    0 4px 16px -4px rgba(15, 23, 42, 0.06),
+    0 14px 32px -14px rgba(15, 23, 42, 0.1);
 }
 
 .dark .fintech-card {
-  background-color: rgba(15, 23, 42, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.52);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(15, 23, 42, 0.62) 100%
+  );
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 24px -6px rgba(0, 0, 0, 0.42),
+    0 18px 40px -16px rgba(0, 0, 0, 0.6);
 }
 
 /* Slow, serene banknote guilloché & atmospheric aura motion */
@@ -111,18 +128,96 @@
 }
 
 .fintech-card-hover {
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
 }
 
 .fintech-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(148, 163, 184, 0.5);
-  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 12px 24px -12px rgba(15, 23, 42, 0.1);
+  transform: translateY(-2.5px);
+  border-color: rgba(255, 255, 255, 0.98);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.1),
+    0 10px 24px -6px rgba(15, 23, 42, 0.09),
+    0 20px 38px -14px rgba(15, 23, 42, 0.14);
 }
 
 .dark .fintech-card-hover:hover {
-  border-color: rgba(148, 163, 184, 0.28);
-  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.45), 0 14px 28px -14px rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 12px 28px -6px rgba(0, 0, 0, 0.55),
+    0 24px 44px -16px rgba(0, 0, 0, 0.72);
+}
+
+/* Apple Liquid Glass sidebar & header chrome */
+.apple-glass-chrome {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.64) 100%
+  );
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark .apple-glass-chrome {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.76) 0%,
+    rgba(9, 14, 26, 0.68) 100%
+  );
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Signature Apple glossy primary pill button */
+.apple-gloss-btn {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(180deg, #3B82F6 0%, #2563EB 52%, #1D4ED8 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 4px 14px -2px rgba(37, 99, 235, 0.42);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.apple-gloss-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.02) 100%);
+  pointer-events: none;
+}
+
+.apple-gloss-btn:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 8px 20px -3px rgba(37, 99, 235, 0.52);
+}
+
+.apple-gloss-btn:active {
+  transform: scale(0.97);
+}
+
+/* Tactile Apple press feedback for tabs & icon buttons */
+.apple-tap {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, color 150ms ease;
+}
+
+.apple-tap:active {
+  transform: scale(0.96);
 }
 
 /* Accessible, high-precision range sliders for What-If simulation */
