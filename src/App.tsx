@@ -45,6 +45,15 @@ import {
   saveGoals,
   saveTransactions,
 } from './lib/tracker';
+import {
+  isSoundEnabled,
+  playCoinChime,
+  playDelete,
+  playSuccess,
+  playTabSwitch,
+  playTap,
+  setSoundEnabled,
+} from './lib/sound';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { LandingPage } from './components/LandingPage';
@@ -109,6 +118,7 @@ export default function App() {
     loadCustomCategories()
   );
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [toast, setToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -148,6 +158,28 @@ export default function App() {
     }
   }, [theme]);
 
+  // Global crisp click sound for buttons, links, and selects (respects semantic sound cooldown)
+  useEffect(() => {
+    const handleGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('button, a, [role="button"], select')) {
+        playTap();
+      }
+    };
+    document.addEventListener('click', handleGlobalClick);
+    return () => document.removeEventListener('click', handleGlobalClick);
+  }, []);
+
+  const handleToggleSound = () => {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+    if (next) {
+      playSuccess();
+    }
+  };
+
   const metrics = useMemo(() => computeMetrics(state), [state]);
 
   const showToast = (message: string, onUndo?: () => void) => {
@@ -173,6 +205,7 @@ export default function App() {
         `ledgerflow-${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`,
         `LedgerFlow Monthly Tracker (${MONTH_NAMES[selectedMonth]} ${selectedYear})`
       );
+      playSuccess();
       showToast(`Exported ${MONTH_NAMES[selectedMonth]} ${selectedYear} CSV.`);
       return;
     }
@@ -187,16 +220,19 @@ export default function App() {
         `ledgerflow-year-${selectedYear}`,
         `LedgerFlow Full-Year Tracker (${selectedYear})`
       );
+      playSuccess();
       showToast(`Exported ${selectedYear} full-year CSV.`);
       return;
     }
     exportToCSV(state, metrics);
+    playSuccess();
     showToast('Budget plan CSV spreadsheet downloaded.');
   };
 
   // JSON Backup & Restore
   const handleExportBackup = () => {
     exportBackupJSON(state, transactions, goals, customCategories);
+    playSuccess();
     showToast('Full JSON backup downloaded (transactions, goals & budget plan).');
   };
 
@@ -236,6 +272,7 @@ export default function App() {
 
   const handleAddGoal = (goal: Omit<FinancialGoal, 'id'>) => {
     setGoals((prev) => [...prev, { ...goal, id: uid() }]);
+    playCoinChime();
     showToast(`Created goal "${goal.name}".`);
   };
 
@@ -243,9 +280,11 @@ export default function App() {
     const snapshot = goals;
     const removed = goals.find((g) => g.id === id);
     setGoals((prev) => prev.filter((g) => g.id !== id));
+    playDelete();
     if (removed) {
       showToast(`Deleted goal "${removed.name}".`, () => {
         setGoals(snapshot);
+        playSuccess();
         setToast(null);
       });
     }
@@ -260,11 +299,13 @@ export default function App() {
       setSelectedYear(parts.year);
       setSelectedMonth(parts.month);
     }
+    playCoinChime();
     showToast(`Logged ${tx.description} (${formatMoney(tx.amount, state.currency)}).`);
   };
 
   const handleUpdateTransaction = (id: string, patch: Partial<Omit<Transaction, 'id'>>) => {
     setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    playSuccess();
     showToast('Transaction updated.');
   };
 
@@ -272,9 +313,11 @@ export default function App() {
     const snapshot = transactions;
     const removed = transactions.find((t) => t.id === id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
+    playDelete();
     if (removed) {
       showToast(`Deleted "${removed.description}".`, () => {
         setTransactions(snapshot);
+        playSuccess();
         setToast(null);
       });
     }
@@ -541,6 +584,7 @@ export default function App() {
   const handleSelectTab = (tab: WorkspaceTab) => {
     setActiveTab(tab);
     setTabPulseKey((prev) => prev + 1);
+    playTabSwitch();
   };
 
   const handleEnterApp = (targetTab: WorkspaceTab = 'monthly') => {
@@ -569,6 +613,8 @@ export default function App() {
               currency={state.currency}
               theme={theme}
               onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              soundOn={soundOn}
+              onToggleSound={handleToggleSound}
               onStart={handleEnterApp}
             />
           </motion.div>
@@ -607,6 +653,8 @@ export default function App() {
                 onOpenLanding={() => setShowLanding(true)}
                 theme={theme}
                 onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                soundOn={soundOn}
+                onToggleSound={handleToggleSound}
                 onExportCSV={handleExportCSV}
                 onExportBackup={handleExportBackup}
                 onImportBackup={handleImportBackup}

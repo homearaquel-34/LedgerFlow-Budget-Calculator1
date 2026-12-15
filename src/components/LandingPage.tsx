@@ -8,9 +8,12 @@ import {
   Moon,
   Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { CurrencyCode } from '../types/budget';
 import { CURRENCIES } from '../lib/budget';
+import { playCoinChime } from '../lib/sound';
 import type { WorkspaceTab } from '../types/tracker';
 import { BanknoteBackground } from './BanknoteBackground';
 
@@ -18,6 +21,8 @@ interface LandingPageProps {
   currency: CurrencyCode;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  soundOn: boolean;
+  onToggleSound: () => void;
   onStart: (targetTab?: WorkspaceTab) => void;
 }
 
@@ -41,6 +46,8 @@ export function LandingPage({
   currency,
   theme,
   onToggleTheme,
+  soundOn,
+  onToggleSound,
   onStart,
 }: LandingPageProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -278,6 +285,7 @@ export function LandingPage({
   ) => {
     if (isLaunching) return;
     setIsLaunching(true);
+    playCoinChime();
 
     if (!prefersReducedMotion) {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -370,14 +378,26 @@ export function LandingPage({
           <span>LedgerFlow</span>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleSound}
+            aria-label={soundOn ? 'Mute sound effects' : 'Enable sound effects'}
+            title={soundOn ? 'Mute sound effects' : 'Enable sound effects'}
+            className="apple-tap h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
+            {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="apple-tap h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </div>
       </header>
 
       {/* Center Interactive Hero */}

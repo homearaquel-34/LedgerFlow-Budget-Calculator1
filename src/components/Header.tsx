@@ -6,6 +6,8 @@ import {
   Menu,
   Moon,
   Sun,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { WorkspaceTab } from '../types/tracker';
 
@@ -15,6 +17,8 @@ interface HeaderProps {
   onOpenLanding: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  soundOn: boolean;
+  onToggleSound: () => void;
   onExportCSV: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
@@ -34,6 +38,8 @@ export function Header({
   onOpenLanding,
   theme,
   onToggleTheme,
+  soundOn,
+  onToggleSound,
   onExportCSV,
   onExportBackup,
   onImportBackup,
@@ -118,6 +124,16 @@ export function Header({
             className="apple-tap hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/80 dark:border-white/12 bg-white/75 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white shadow-2xs"
           >
             <HardDriveUpload className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSound}
+            aria-label={soundOn ? 'Mute sound effects' : 'Enable sound effects'}
+            title={soundOn ? 'Mute sound effects' : 'Enable sound effects'}
+            className="apple-tap h-9 w-9 inline-flex items-center justify-center rounded-xl border border-white/80 dark:border-white/12 bg-white/75 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white shadow-2xs"
+          >
+            {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
           </button>
 
           <button
