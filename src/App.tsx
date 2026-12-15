@@ -219,14 +219,31 @@ export default function App() {
     const generated: Transaction[] = [];
     const baseDate = formatDateISO(selectedYear, selectedMonth, 1);
 
+    const inferExpenseCategory = (name: string, bucket: 'needs' | 'wants'): string => {
+      const lower = name.toLowerCase();
+      if (/rent|mortgage|housing|condo|assoc/.test(lower)) return 'Housing & Rent';
+      if (/grocer|food|market|supermarket|household/.test(lower)) return 'Groceries & Food';
+      if (/utilit|electric|water|internet|fiber|wifi|phone|bill/.test(lower)) return 'Utilities & Internet';
+      if (/transport|gas|fuel|commute|grab|parking|car/.test(lower)) return 'Transport';
+      if (/health|insur|medic|doctor|dental/.test(lower)) return 'Health & Insurance';
+      if (/loan|debt|credit|mortgage|equipment/.test(lower)) return 'Loan / Debt Payment';
+      if (/dining|coffee|restaurant|eat|cafe/.test(lower)) return 'Dining Out & Coffee';
+      if (/subscrip|software|netflix|spotify|media|cloud/.test(lower)) return 'Subscriptions & Tech';
+      if (/entertain|leisure|travel|movie|hobby|vacation/.test(lower)) return 'Entertainment & Travel';
+      return bucket === 'wants' ? 'Shopping & Personal' : 'Housing & Rent';
+    };
+
     state.incomes.forEach((inc) => {
       const monthlyAmt = incomeToMonthly(inc);
       if (monthlyAmt > 0) {
         generated.push({
           id: uid(),
           date: baseDate,
+          datePrecision: 'month',
           type: 'income',
-          category: 'Salary',
+          category: /freelance|shop|business|consult|side/i.test(inc.name)
+            ? 'Freelance / Business'
+            : 'Salary',
           description: inc.name,
           amount: Math.round(monthlyAmt * 100) / 100,
         });
@@ -239,19 +256,28 @@ export default function App() {
         const isInv = /invest|index|stock|etf|mp2|bond|crypto|reit|dividend/i.test(exp.name);
         generated.push({
           id: uid(),
-          date: formatDateISO(selectedYear, selectedMonth, 5),
+          date: baseDate,
+          datePrecision: 'month',
           type: isInv ? 'investment' : 'savings',
-          category: isInv ? 'Index Funds / ETFs' : 'Emergency Fund',
+          category: isInv
+            ? /mp2|bond/i.test(exp.name)
+              ? 'MP2 / Gov Bonds'
+              : 'Index Funds / ETFs'
+            : /sinking|tax/i.test(exp.name)
+              ? 'Sinking Fund'
+              : 'Emergency Fund',
           description: exp.name,
           amount: Math.round(exp.monthly * 100) / 100,
         });
       } else {
+        const bucket = exp.category === 'wants' ? 'wants' : 'needs';
         generated.push({
           id: uid(),
-          date: formatDateISO(selectedYear, selectedMonth, 3),
+          date: baseDate,
+          datePrecision: 'month',
           type: 'expense',
-          expenseBucket: exp.category === 'wants' ? 'wants' : 'needs',
-          category: exp.category === 'wants' ? 'Shopping & Personal' : 'Housing & Rent',
+          expenseBucket: bucket,
+          category: inferExpenseCategory(exp.name, bucket),
           description: exp.name,
           amount: Math.round(exp.monthly * 100) / 100,
         });
@@ -265,8 +291,23 @@ export default function App() {
 
     setTransactions((prev) => [...generated, ...prev]);
     showToast(
-      `Logged ${generated.length} entries from your Budget Plan into ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
+      `Logged ${generated.length} entries from your Budget Plan for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`
     );
+  };
+
+  const handleClearMonthLogs = () => {
+    setTransactions((prev) =>
+      prev.filter((t) => {
+        const parts = parseDateParts(t.date);
+        return !parts || parts.year !== selectedYear || parts.month !== selectedMonth;
+      })
+    );
+    showToast(`Cleared all logs for ${MONTH_NAMES[selectedMonth]} ${selectedYear}.`);
+  };
+
+  const handleClearAllLogs = () => {
+    setTransactions([]);
+    showToast('All tracked logs have been deleted.');
   };
 
   const handleLoadSampleYear = () => {
@@ -464,6 +505,8 @@ export default function App() {
                   onCopyFromLastMonth={handleCopyFromLastMonth}
                   onLogFromBudgetPlan={handleLogFromBudgetPlan}
                   onLoadSampleYear={handleLoadSampleYear}
+                  onClearMonthLogs={handleClearMonthLogs}
+                  onClearAllLogs={handleClearAllLogs}
                   onOpenYearly={() => setActiveTab('yearly')}
                 />
               </motion.div>

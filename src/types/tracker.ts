@@ -6,7 +6,8 @@ export type ExpenseBucket = 'needs' | 'wants';
 
 export interface Transaction {
   id: string;
-  date: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD (used for sorting & month/year grouping)
+  datePrecision?: 'day' | 'month'; // 'month' displays Month + Year only (e.g., "Dec 2026")
   type: TransactionType;
   category: string; // e.g., 'Housing', 'Groceries', 'Emergency Fund', 'Index Fund'
   expenseBucket?: ExpenseBucket; // only for type === 'expense'

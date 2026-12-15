@@ -25,6 +25,7 @@ import {
   TYPE_META,
   computeMonthlySummary,
   formatDateISO,
+  formatTransactionDate,
   getMonthTransactions,
 } from '../lib/tracker';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -42,6 +43,8 @@ interface MonthlyTrackerProps {
   onCopyFromLastMonth: () => void;
   onLogFromBudgetPlan: () => void;
   onLoadSampleYear: () => void;
+  onClearMonthLogs: () => void;
+  onClearAllLogs: () => void;
   onOpenYearly: () => void;
 }
 
@@ -66,10 +69,13 @@ export function MonthlyTracker({
   onCopyFromLastMonth,
   onLogFromBudgetPlan,
   onLoadSampleYear,
+  onClearMonthLogs,
+  onClearAllLogs,
   onOpenYearly,
 }: MonthlyTrackerProps) {
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Quick-add form state
   const [newType, setNewType] = useState<TransactionType>('expense');
@@ -565,6 +571,15 @@ export function MonthlyTracker({
             >
               <span>Reset Sample Year</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setShowClearConfirm((prev) => !prev)}
+              disabled={transactions.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear All Logs</span>
+            </button>
           </div>
 
           <button
@@ -576,6 +591,57 @@ export function MonthlyTracker({
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        {/* Inline Non-Blocking Clear Logs Confirmation */}
+        <AnimatePresence>
+          {showClearConfirm && (
+            <motion.div
+              role="alert"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/30 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm font-medium text-rose-900 dark:text-rose-200">
+                  Delete logs for {MONTH_NAMES[month]} {year} only, or remove all {transactions.length} tracked logs across every year?
+                </p>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowClearConfirm(false)}
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  {monthTxns.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClearMonthLogs();
+                        setShowClearConfirm(false);
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-200 bg-white dark:bg-rose-950/60 border border-rose-300 dark:border-rose-700/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-lg"
+                    >
+                      Clear {MONTH_NAMES[month]} ({monthTxns.length})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearAllLogs();
+                      setShowClearConfirm(false);
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg"
+                  >
+                    Delete All Logs
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </form>
 
       {/* Monthly Transaction Ledger */}
@@ -661,7 +727,7 @@ export function MonthlyTracker({
                     <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/35 transition-colors">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="num text-xs font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 w-20">
-                          {tx.date}
+                          {formatTransactionDate(tx)}
                         </span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">

@@ -138,6 +138,16 @@ export function parseDateParts(dateStr: string): { year: number; month: number; 
   return { year, month, day };
 }
 
+export function formatTransactionDate(tx: Transaction): string {
+  if (tx.datePrecision === 'month') {
+    const parts = parseDateParts(tx.date);
+    if (parts) {
+      return `${MONTH_SHORT[parts.month]} ${parts.year}`;
+    }
+  }
+  return tx.date;
+}
+
 export function createSampleYearTransactions(
   year: number,
   currencyCode: CurrencyCode
@@ -280,6 +290,7 @@ export function loadTransactions(defaultCurrency: CurrencyCode): Transaction[] {
                 typeof t.date === 'string' && parseDateParts(t.date)
                   ? t.date
                   : formatDateISO(new Date().getFullYear(), new Date().getMonth(), 1),
+              datePrecision: t.datePrecision === 'month' ? 'month' : undefined,
               type,
               category: String(t.category || CATEGORY_PRESETS[type][0]),
               expenseBucket:
@@ -434,7 +445,7 @@ export function exportTransactionsCSV(
   const sorted = [...transactions].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   for (const t of sorted) {
     rows.push([
-      t.date,
+      formatTransactionDate(t),
       TYPE_META[t.type].label,
       t.type === 'expense' ? (t.expenseBucket === 'wants' ? 'Variable Wants' : 'Fixed Needs') : '',
       t.category,
