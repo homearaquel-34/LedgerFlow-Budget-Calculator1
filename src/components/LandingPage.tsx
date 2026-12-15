@@ -415,10 +415,10 @@ export function LandingPage({
           </div>
 
           {/* Main Greeting Headline */}
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.08] headline-balance">
-            Hi there, wise Budgetor!
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] headline-balance">
+            Hi there Budgetor!
             <span className="block mt-1.5 bg-gradient-to-r from-blue-600 via-emerald-500 to-violet-600 dark:from-blue-400 dark:via-emerald-400 dark:to-violet-400 bg-clip-text text-transparent">
-              Ready to become wiser?
+              Want to become wiser handling your finances?
             </span>
           </h1>
 
