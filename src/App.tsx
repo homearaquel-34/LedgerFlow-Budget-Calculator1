@@ -980,7 +980,7 @@ export default function App() {
                         <div
                           role="group"
                           aria-label="Global view period"
-                          className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg"
+                          className="grid grid-cols-4 gap-1 p-1 bg-stone-100 dark:bg-white/[0.06] border border-stone-200/70 dark:border-white/10 rounded-xl"
                         >
                           {PERIOD_OPTIONS.map((p) => {
                             const active = state.viewPeriod === p.key;
@@ -990,17 +990,17 @@ export default function App() {
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => setState((prev) => ({ ...prev, viewPeriod: p.key }))}
-                                className={`relative px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] ${
+                                className={`relative px-2 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap truncate min-h-[38px] ${
                                   active
-                                    ? 'text-slate-900 dark:text-slate-50'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                                    ? 'text-stone-900 dark:text-[#F0D68A]'
+                                    : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100'
                                 }`}
                               >
                                 {active && (
                                   <motion.span
                                     layoutId="period-pill"
                                     transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                                    className="absolute inset-0 rounded-md bg-white dark:bg-slate-900 shadow-xs"
+                                    className="absolute inset-0 rounded-lg bg-white dark:bg-zinc-900 border border-stone-200/70 dark:border-[#E8CA7A]/25 shadow-xs"
                                   />
                                 )}
                                 <span className="relative z-10 hidden sm:inline">{p.label}</span>
@@ -1018,7 +1018,7 @@ export default function App() {
                         <div
                           role="group"
                           aria-label="Budgeting mode preset"
-                          className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg"
+                          className="grid grid-cols-3 gap-1 p-1 bg-stone-100 dark:bg-white/[0.06] border border-stone-200/70 dark:border-white/10 rounded-xl"
                         >
                           {MODE_OPTIONS.map((mode) => {
                             const active = state.budgetMode === mode.key;
@@ -1028,17 +1028,17 @@ export default function App() {
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => setState((prev) => ({ ...prev, budgetMode: mode.key }))}
-                                className={`relative px-2 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate min-h-[38px] ${
+                                className={`relative px-2 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap truncate min-h-[38px] ${
                                   active
-                                    ? 'text-blue-600 dark:text-blue-400'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                                    ? 'text-amber-800 dark:text-[#F0D68A]'
+                                    : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100'
                                 }`}
                               >
                                 {active && (
                                   <motion.span
                                     layoutId="mode-pill"
                                     transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                                    className="absolute inset-0 rounded-md bg-white dark:bg-slate-900 shadow-xs"
+                                    className="absolute inset-0 rounded-lg bg-white dark:bg-zinc-900 border border-stone-200/70 dark:border-[#E8CA7A]/25 shadow-xs"
                                   />
                                 )}
                                 <span className="relative z-10 hidden sm:inline">{mode.label}</span>
@@ -1135,8 +1135,8 @@ export default function App() {
           </AnimatePresence>
               </main>
 
-              <footer className="no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 mt-12 pb-20 lg:pb-0">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <footer className="no-print border-t border-stone-200/70 dark:border-white/[0.06] bg-transparent mt-10 pb-20 lg:pb-0">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 dark:text-zinc-500">
                   <p>LedgerFlow · Monthly &amp; Yearly Expense, Savings &amp; Investment Tracker · Auto-saved locally.</p>
                   <div className="flex items-center gap-4">
                     <button

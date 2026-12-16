@@ -228,9 +228,9 @@ export function IncomeSection({
         <div className="sm:col-span-2">
           <button
             type="submit"
-            className="w-full h-11 px-4 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="apple-gloss-btn w-full h-11 px-4 text-sm font-semibold rounded-xl whitespace-nowrap cursor-pointer"
           >
-            Add Income
+            <span className="relative z-10">Add Income</span>
           </button>
         </div>
       </form>

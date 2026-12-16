@@ -256,30 +256,30 @@ export function MonthlyTracker({
 
   return (
     <div className="space-y-6">
-      {/* Top Hero & Month Navigator */}
+      {/* Top Hero & Single-Row Month + Currency Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-slate-900 dark:text-slate-50">
+            <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-stone-900 dark:text-[#FAF8F3]">
               {MONTH_NAMES[month]} {year}
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 dark:bg-[#E8CA7A]/12 text-amber-800 dark:text-[#F0D68A] border border-amber-500/25 dark:border-[#E8CA7A]/25">
               {summary.transactionCount} {summary.transactionCount === 1 ? 'entry' : 'entries'}
             </span>
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-stone-600 dark:text-zinc-400">
             Track actual expenses, savings, and investments for the month and compare against your budget plan.
           </p>
         </div>
 
-        {/* Month Switcher + Currency */}
-        <div className="no-print flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 shadow-2xs">
+        {/* Single-Row Month Switcher + Currency */}
+        <div className="no-print flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          <div className="inline-flex items-center rounded-xl bg-white/90 dark:bg-zinc-900/90 border border-stone-200/90 dark:border-white/10 p-1 shadow-2xs shrink-0">
             <button
               type="button"
               onClick={goPrevMonth}
               aria-label="Previous month"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="apple-tap h-8 w-8 inline-flex items-center justify-center rounded-lg text-stone-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-white/[0.08] transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -287,10 +287,10 @@ export function MonthlyTracker({
               aria-label="Select month"
               value={month}
               onChange={(e) => onChangeMonth(year, Number(e.target.value))}
-              className="apple-select h-8 pl-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
+              className="apple-select h-8 pl-2 text-xs sm:text-sm font-semibold text-stone-900 dark:text-zinc-100 bg-transparent focus:outline-none cursor-pointer"
             >
               {MONTH_NAMES.map((mName, idx) => (
-                <option key={mName} value={idx} className="bg-white dark:bg-slate-900">
+                <option key={mName} value={idx} className="bg-white dark:bg-zinc-900">
                   {mName}
                 </option>
               ))}
@@ -299,10 +299,10 @@ export function MonthlyTracker({
               aria-label="Select year"
               value={year}
               onChange={(e) => onChangeMonth(Number(e.target.value), month)}
-              className="apple-select h-8 pl-1.5 text-xs sm:text-sm font-semibold num text-slate-700 dark:text-slate-300 bg-transparent focus:outline-none cursor-pointer"
+              className="apple-select h-8 pl-1.5 text-xs sm:text-sm font-semibold num text-stone-700 dark:text-zinc-300 bg-transparent focus:outline-none cursor-pointer"
             >
               {[year - 2, year - 1, year, year + 1, year + 2].map((y) => (
-                <option key={y} value={y} className="bg-white dark:bg-slate-900">
+                <option key={y} value={y} className="bg-white dark:bg-zinc-900">
                   {y}
                 </option>
               ))}
@@ -311,7 +311,7 @@ export function MonthlyTracker({
               type="button"
               onClick={goNextMonth}
               aria-label="Next month"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="apple-tap h-8 w-8 inline-flex items-center justify-center rounded-lg text-stone-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-white/[0.08] transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -321,7 +321,7 @@ export function MonthlyTracker({
             <button
               type="button"
               onClick={() => onChangeMonth(now.getFullYear(), now.getMonth())}
-              className="h-10 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-xl transition-colors"
+              className="apple-tap h-10 px-3 text-xs font-semibold text-amber-800 dark:text-[#F0D68A] bg-amber-500/10 dark:bg-[#E8CA7A]/12 border border-amber-500/25 dark:border-[#E8CA7A]/25 hover:bg-amber-500/15 rounded-xl transition-colors whitespace-nowrap shrink-0"
             >
               Today
             </button>
@@ -331,7 +331,7 @@ export function MonthlyTracker({
             aria-label="Currency"
             value={currency}
             onChange={(e) => onChangeCurrency(e.target.value as CurrencyCode)}
-            className="apple-select h-10 pl-3 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer shadow-2xs"
+            className="apple-select h-10 pl-3 text-xs sm:text-sm font-semibold text-stone-900 dark:text-zinc-100 bg-white/90 dark:bg-zinc-900/90 border border-stone-200/90 dark:border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/60 cursor-pointer shadow-2xs shrink-0"
           >
             {Object.values(CURRENCIES).map((c) => (
               <option key={c.code} value={c.code}>
@@ -402,9 +402,10 @@ export function MonthlyTracker({
             <div className="num text-lg sm:text-xl font-bold text-[#FAF8F3]">
               <AnimatedNumber value={summary.expenses} format={fmtMoney} />
             </div>
-            <p className="text-[11px] text-zinc-400 num">
-              Needs {formatMoney(summary.needs, currency)} · Wants {formatMoney(summary.wants, currency)}
-            </p>
+            <div className="text-[11px] text-zinc-400 num space-y-0.5 leading-tight">
+              <div className="truncate">Needs {formatMoney(summary.needs, currency)}</div>
+              <div className="truncate">Wants {formatMoney(summary.wants, currency)}</div>
+            </div>
           </div>
 
           {/* Savings */}
@@ -455,7 +456,7 @@ export function MonthlyTracker({
                 / {formatMoney(summary.income, currency)} ({formatPct(incomeUsedPct)})
               </span>
             </div>
-            <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-stone-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden">
               <motion.div
                 initial={false}
                 animate={{ width: `${Math.min(100, Math.max(0, incomeUsedPct))}%` }}
@@ -465,7 +466,7 @@ export function MonthlyTracker({
                     ? 'bg-rose-500'
                     : incomeUsedPct > 85
                       ? 'bg-amber-500'
-                      : 'bg-emerald-500'
+                      : 'bg-emerald-500/90'
                 }`}
               />
             </div>
@@ -474,15 +475,15 @@ export function MonthlyTracker({
           {/* 2. Actual Expenses vs. Planned Budget Target */}
           <div className="space-y-2">
             <div className="flex items-baseline justify-between gap-2 text-xs">
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <span className="font-semibold text-stone-800 dark:text-zinc-200">
                 Expenses vs. Budget Plan
               </span>
-              <span className="num text-slate-600 dark:text-slate-400">
+              <span className="num text-stone-600 dark:text-zinc-400">
                 <strong
                   className={
                     expenseProgress > 100
                       ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-900 dark:text-slate-100'
+                      : 'text-stone-900 dark:text-zinc-100'
                   }
                 >
                   {formatMoney(summary.expenses, currency)}
@@ -490,13 +491,15 @@ export function MonthlyTracker({
                 / {formatMoney(plannedExpenses, currency)} ({formatPct(expenseProgress)})
               </span>
             </div>
-            <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-stone-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden">
               <motion.div
                 initial={false}
                 animate={{ width: `${Math.min(100, Math.max(0, expenseProgress))}%` }}
                 transition={{ type: 'spring', stiffness: 180, damping: 26 }}
                 className={`h-full rounded-full ${
-                  expenseProgress > 100 ? 'bg-rose-500' : 'bg-blue-600'
+                  expenseProgress > 100
+                    ? 'bg-rose-500'
+                    : 'bg-gradient-to-r from-[#D4A84B] to-[#F0D68A]'
                 }`}
               />
             </div>
@@ -505,22 +508,22 @@ export function MonthlyTracker({
           {/* 3. Savings + Investments vs. Monthly Goal */}
           <div className="space-y-2">
             <div className="flex items-baseline justify-between gap-2 text-xs">
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <span className="font-semibold text-stone-800 dark:text-zinc-200">
                 Savings + Investments Goal
               </span>
-              <span className="num text-slate-600 dark:text-slate-400">
+              <span className="num text-stone-600 dark:text-zinc-400">
                 <strong className="text-emerald-600 dark:text-emerald-400">
                   {formatMoney(actualSavingsInv, currency)}
                 </strong>{' '}
                 / {formatMoney(plannedSavingsInv, currency)} ({formatPct(savingsProgress)})
               </span>
             </div>
-            <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-stone-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden">
               <motion.div
                 initial={false}
                 animate={{ width: `${Math.min(100, Math.max(0, savingsProgress))}%` }}
                 transition={{ type: 'spring', stiffness: 180, damping: 26 }}
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-violet-500"
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#E8CA7A]"
               />
             </div>
           </div>
@@ -543,7 +546,7 @@ export function MonthlyTracker({
           </div>
 
           {/* Type Selector Pills */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl self-start sm:self-auto">
+          <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-white/[0.06] border border-stone-200/70 dark:border-white/10 rounded-xl self-start sm:self-auto">
             {(['expense', 'savings', 'investment', 'income'] as TransactionType[]).map((t) => {
               const active = newType === t;
               return (
@@ -553,15 +556,15 @@ export function MonthlyTracker({
                   onClick={() => handleTypeSelect(t)}
                   className={`relative px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                     active
-                      ? 'text-slate-900 dark:text-white'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'text-stone-900 dark:text-[#F0D68A]'
+                      : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="add-type-pill"
                       transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-white dark:bg-slate-900 shadow-2xs"
+                      className="absolute inset-0 rounded-lg bg-white dark:bg-zinc-900 border border-stone-200/70 dark:border-[#E8CA7A]/25 shadow-2xs"
                     />
                   )}
                   <span className="relative z-10">{TYPE_META[t].label}</span>
@@ -573,7 +576,7 @@ export function MonthlyTracker({
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
           <div className="sm:col-span-2 space-y-1">
-            <label htmlFor="tx-date" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="tx-date" className="block text-xs font-semibold text-stone-600 dark:text-zinc-400">
               Date
             </label>
             <input
@@ -582,12 +585,12 @@ export function MonthlyTracker({
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
               required
-              className="num w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="num w-full h-10 px-2.5 text-xs sm:text-sm text-stone-900 dark:text-zinc-100 bg-stone-50/90 dark:bg-zinc-900/80 border border-stone-200/90 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/60"
             />
           </div>
 
-          <div className="sm:col-span-3 space-y-1">
-            <label htmlFor="tx-category" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <div className={newType === 'expense' ? 'sm:col-span-2 space-y-1' : 'sm:col-span-3 space-y-1'}>
+            <label htmlFor="tx-category" className="block text-xs font-semibold text-stone-600 dark:text-zinc-400">
               Category
             </label>
             {addingCustomCat ? (
@@ -607,21 +610,21 @@ export function MonthlyTracker({
                   placeholder="New category..."
                   maxLength={36}
                   autoFocus
-                  className="w-full h-10 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-blue-500 rounded-lg focus:outline-none"
+                  className="w-full h-10 px-2.5 text-xs sm:text-sm text-stone-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-amber-500 rounded-xl focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleSaveCustomCategory}
                   aria-label="Save custom category"
-                  className="h-10 w-9 inline-flex items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 shrink-0"
+                  className="apple-gloss-btn h-10 w-9 inline-flex items-center justify-center rounded-xl shrink-0"
                 >
-                  <Check className="w-4 h-4" />
+                  <Check className="relative z-10 w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setAddingCustomCat(false)}
                   aria-label="Cancel custom category"
-                  className="h-10 w-9 inline-flex items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0"
+                  className="h-10 w-9 inline-flex items-center justify-center rounded-xl bg-stone-100 dark:bg-zinc-800 text-stone-600 dark:text-zinc-300 shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -631,7 +634,7 @@ export function MonthlyTracker({
                 id="tx-category"
                 value={newCategory}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="apple-select w-full h-10 pl-3 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
+                className="apple-select w-full h-10 pl-3 text-xs sm:text-sm text-stone-900 dark:text-zinc-100 bg-stone-50/90 dark:bg-zinc-900/80 border border-stone-200/90 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/60 cursor-pointer"
               >
                 {activeCategoryOptions.map((cat) => (
                   <option key={cat} value={cat}>
@@ -644,15 +647,15 @@ export function MonthlyTracker({
           </div>
 
           {newType === 'expense' && (
-            <div className="sm:col-span-1 space-y-1">
-              <label htmlFor="tx-bucket" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <div className="sm:col-span-2 space-y-1">
+              <label htmlFor="tx-bucket" className="block text-xs font-semibold text-stone-600 dark:text-zinc-400">
                 Bucket
               </label>
               <select
                 id="tx-bucket"
                 value={newBucket}
                 onChange={(e) => setNewBucket(e.target.value as ExpenseBucket)}
-                className="apple-select w-full h-10 pl-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
+                className="apple-select w-full h-10 pl-3 text-xs sm:text-sm font-medium text-stone-900 dark:text-zinc-100 bg-stone-50/90 dark:bg-zinc-900/80 border border-stone-200/90 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/60 cursor-pointer"
               >
                 <option value="needs">Need</option>
                 <option value="wants">Want</option>
@@ -661,7 +664,7 @@ export function MonthlyTracker({
           )}
 
           <div className={newType === 'expense' ? 'sm:col-span-3 space-y-1' : 'sm:col-span-4 space-y-1'}>
-            <label htmlFor="tx-desc" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="tx-desc" className="block text-xs font-semibold text-stone-600 dark:text-zinc-400">
               Description
             </label>
             <input
@@ -679,12 +682,12 @@ export function MonthlyTracker({
                       : 'e.g., Groceries, Rent, Coffee'
               }
               maxLength={80}
-              className="w-full h-10 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900"
+              className="w-full h-10 px-3 text-sm text-stone-900 dark:text-zinc-100 placeholder:text-stone-400 dark:placeholder:text-zinc-500 bg-stone-50/90 dark:bg-zinc-900/80 border border-stone-200/90 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:bg-white dark:focus:bg-zinc-900"
             />
           </div>
 
           <div className="sm:col-span-2 space-y-1">
-            <label htmlFor="tx-amount" className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="tx-amount" className="block text-xs font-semibold text-stone-600 dark:text-zinc-400">
               Amount ({curSymbol})
             </label>
             <input
@@ -696,7 +699,7 @@ export function MonthlyTracker({
               onChange={(e) => setNewAmount(e.target.value)}
               placeholder="0.00"
               required
-              className="num w-full h-10 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-right"
+              className="num w-full h-10 px-3 text-sm font-semibold text-stone-900 dark:text-zinc-100 placeholder:text-stone-400 bg-stone-50/90 dark:bg-zinc-900/80 border border-stone-200/90 dark:border-white/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:bg-white dark:focus:bg-zinc-900 text-right"
             />
           </div>
 
@@ -909,88 +912,100 @@ export function MonthlyTracker({
                     className="overflow-hidden"
                   >
                     {isEditing ? (
-                      <div className="px-4 sm:px-5 py-3.5 bg-blue-50/50 dark:bg-blue-950/25 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-                        <div className="md:col-span-2">
-                          <input
-                            type="date"
-                            value={editDate}
-                            onChange={(e) => setEditDate(e.target.value)}
-                            aria-label="Edit date"
-                            className="num w-full h-9 px-2 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
-                          />
-                        </div>
-                        <div className="md:col-span-3">
-                          <input
-                            type="text"
-                            value={editDescription}
-                            onChange={(e) => setEditDescription(e.target.value)}
-                            aria-label="Edit description"
-                            className="w-full h-9 px-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
-                          />
-                        </div>
-                        <div className={tx.type === 'expense' ? 'md:col-span-2' : 'md:col-span-3'}>
-                          <select
-                            value={editCategory}
-                            onChange={(e) => setEditCategory(e.target.value)}
-                            aria-label="Edit category"
-                            className="w-full h-9 px-2 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
-                          >
-                            {editCatOptions.map((cat) => (
-                              <option key={cat} value={cat}>
-                                {cat}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        {tx.type === 'expense' && (
-                          <div className="md:col-span-1">
-                            <select
-                              value={editBucket}
-                              onChange={(e) => setEditBucket(e.target.value as ExpenseBucket)}
-                              aria-label="Edit bucket"
-                              className="w-full h-9 px-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
-                            >
-                              <option value="needs">Need</option>
-                              <option value="wants">Want</option>
-                            </select>
+                      <div className="px-4 sm:px-5 py-4 bg-amber-500/[0.06] dark:bg-[#E8CA7A]/[0.06] border-y border-amber-500/20 dark:border-[#E8CA7A]/20 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                          <div className="sm:col-span-3 space-y-1">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+                              Date
+                            </span>
+                            <input
+                              type="date"
+                              value={editDate}
+                              onChange={(e) => setEditDate(e.target.value)}
+                              aria-label="Edit date"
+                              className="num w-full h-9 px-2.5 text-xs text-stone-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-stone-300 dark:border-white/15 rounded-xl"
+                            />
                           </div>
-                        )}
-                        <div className="md:col-span-2">
-                          <input
-                            type="number"
-                            min="0.01"
-                            step="any"
-                            value={editAmount}
-                            onChange={(e) => setEditAmount(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                saveEdit(tx);
-                              } else if (e.key === 'Escape') {
-                                setEditingId(null);
-                              }
-                            }}
-                            aria-label="Edit amount"
-                            className="num w-full h-9 px-2.5 text-xs sm:text-sm font-semibold text-right text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
-                          />
+                          <div className="sm:col-span-5 space-y-1">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+                              Description
+                            </span>
+                            <input
+                              type="text"
+                              value={editDescription}
+                              onChange={(e) => setEditDescription(e.target.value)}
+                              aria-label="Edit description"
+                              className="w-full h-9 px-3 text-xs sm:text-sm text-stone-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-stone-300 dark:border-white/15 rounded-xl"
+                            />
+                          </div>
+                          <div className="sm:col-span-4 space-y-1">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+                              Amount ({curSymbol})
+                            </span>
+                            <input
+                              type="number"
+                              min="0.01"
+                              step="any"
+                              value={editAmount}
+                              onChange={(e) => setEditAmount(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  saveEdit(tx);
+                                } else if (e.key === 'Escape') {
+                                  setEditingId(null);
+                                }
+                              }}
+                              aria-label="Edit amount"
+                              className="num w-full h-9 px-3 text-xs sm:text-sm font-semibold text-right text-stone-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-stone-300 dark:border-white/15 rounded-xl"
+                            />
+                          </div>
                         </div>
-                        <div className="md:col-span-2 flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => saveEdit(tx)}
-                            className="apple-tap h-9 px-2.5 inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(null)}
-                            aria-label="Cancel edit"
-                            className="apple-tap h-9 w-9 inline-flex items-center justify-center text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
+
+                        <div className="flex flex-wrap items-end justify-between gap-2.5">
+                          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[200px]">
+                            <select
+                              value={editCategory}
+                              onChange={(e) => setEditCategory(e.target.value)}
+                              aria-label="Edit category"
+                              className="apple-select h-9 pl-3 text-xs text-stone-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-stone-300 dark:border-white/15 rounded-xl"
+                            >
+                              {editCatOptions.map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              ))}
+                            </select>
+                            {tx.type === 'expense' && (
+                              <select
+                                value={editBucket}
+                                onChange={(e) => setEditBucket(e.target.value as ExpenseBucket)}
+                                aria-label="Edit bucket"
+                                className="apple-select h-9 pl-3 text-xs text-stone-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-stone-300 dark:border-white/15 rounded-xl"
+                              >
+                                <option value="needs">Need</option>
+                                <option value="wants">Want</option>
+                              </select>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="apple-tap h-9 px-3 text-xs font-semibold text-stone-600 dark:text-zinc-300 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-white/12 rounded-xl"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveEdit(tx)}
+                              className="apple-gloss-btn h-9 px-3.5 inline-flex items-center gap-1 text-xs font-semibold rounded-xl cursor-pointer"
+                            >
+                              <Check className="relative z-10 w-3.5 h-3.5" />
+                              <span className="relative z-10">Save Changes</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ) : (

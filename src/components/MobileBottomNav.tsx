@@ -37,15 +37,15 @@ export function MobileBottomNav({ activeTab, onSelectTab }: MobileBottomNavProps
               aria-current={active ? 'page' : undefined}
               className={`apple-tap relative flex flex-col items-center justify-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
                 active
-                  ? 'text-blue-600 dark:text-blue-300'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'text-amber-800 dark:text-[#F0D68A]'
+                  : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="mobile-bottom-pill"
                   transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-white/90 dark:bg-white/[0.12] border border-white dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_-2px_rgba(37,99,235,0.25)]"
+                  className="absolute inset-0 rounded-xl bg-white/90 dark:bg-[#E8CA7A]/[0.12] border border-amber-500/25 dark:border-[#E8CA7A]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_-2px_rgba(197,155,67,0.28)]"
                 />
               )}
               <Icon className="relative z-10 w-4 h-4 shrink-0" />

@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   PiggyBank,
-  Scale,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
@@ -140,100 +139,90 @@ export function YearlyOverview({
         </div>
       </div>
 
-      {/* 5 Annual KPI Summary Cards (responsive sizing prevents truncation) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Annual Income
-            </span>
-            <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 inline-flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4" />
-            </span>
+      {/* Matching Annual Brushed Obsidian & Champagne Gold Metallic Wealth Card */}
+      <div className="wealth-card rounded-[24px] p-6 sm:p-7 space-y-6">
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#E8CA7A] shadow-[0_0_8px_rgba(232,202,122,0.8)]" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA7A]/85">
+                Annual Private Wealth Summary · {year}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <div
+                className={`num text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-none ${
+                  yearly.totalNet < 0 ? 'text-rose-400' : 'text-[#FAF8F3]'
+                }`}
+              >
+                <AnimatedNumber value={yearly.totalNet} format={fmtMoney} />
+              </div>
+              <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                {yearly.totalNet < 0 ? 'Annual Shortfall' : 'Annual Unallocated Surplus'}
+              </span>
+            </div>
           </div>
-          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-            <AnimatedNumber value={yearly.totalIncome} format={fmtMoney} />
+
+          <div className="flex items-center gap-3 self-start sm:self-end">
+            <div className="px-4 py-2 rounded-2xl bg-white/[0.05] border border-[#E8CA7A]/25 backdrop-blur-sm">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                Annual Save + Invest
+              </span>
+              <span className="num text-lg sm:text-xl font-bold gold-text-gradient">
+                <AnimatedNumber value={yearly.savingsAndInvestmentRate} format={fmtPct} />
+              </span>
+            </div>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            {yearly.transactionCount} entries total
-          </p>
         </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Annual Expenses
-            </span>
-            <span className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0">
-              <ArrowDownRight className="w-4 h-4" />
-            </span>
+        <div className="relative z-10 pt-5 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <Wallet className="w-3.5 h-3.5 text-[#E8CA7A]" />
+              <span>Annual Income</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold text-[#FAF8F3]">
+              <AnimatedNumber value={yearly.totalIncome} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400 num">{yearly.transactionCount} entries logged</p>
           </div>
-          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-            <AnimatedNumber value={yearly.totalExpenses} format={fmtMoney} />
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            {yearly.totalIncome > 0
-              ? `${formatPct((yearly.totalExpenses / yearly.totalIncome) * 100)} of income`
-              : '0.0% of income'}
-          </p>
-        </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Total Saved
-            </span>
-            <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
-              <PiggyBank className="w-4 h-4" />
-            </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <ArrowDownRight className="w-3.5 h-3.5 text-rose-400" />
+              <span>Annual Expenses</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold text-[#FAF8F3]">
+              <AnimatedNumber value={yearly.totalExpenses} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400 num">
+              {yearly.totalIncome > 0
+                ? `${formatPct((yearly.totalExpenses / yearly.totalIncome) * 100)} of income`
+                : '0.0% of income'}
+            </p>
           </div>
-          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-            <AnimatedNumber value={yearly.totalSavings} format={fmtMoney} />
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            Emergency &amp; sinking
-          </p>
-        </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Total Invested
-            </span>
-            <span className="w-8 h-8 rounded-lg bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 inline-flex items-center justify-center shrink-0">
-              <TrendingUp className="w-4 h-4" />
-            </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <PiggyBank className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Total Saved</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold text-emerald-400">
+              <AnimatedNumber value={yearly.totalSavings} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400">Emergency &amp; sinking</p>
           </div>
-          <div className="num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight text-violet-600 dark:text-violet-400">
-            <AnimatedNumber value={yearly.totalInvestments} format={fmtMoney} />
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            Save+Invest:{' '}
-            <AnimatedNumber value={yearly.savingsAndInvestmentRate} format={fmtPct} />
-          </p>
-        </div>
 
-        <div className="fintech-card fintech-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2 sm:col-span-2 xl:col-span-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Annual Net
-            </span>
-            <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0">
-              <Scale className="w-4 h-4" />
-            </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              <TrendingUp className="w-3.5 h-3.5 text-[#E8CA7A]" />
+              <span>Total Invested</span>
+            </div>
+            <div className="num text-lg sm:text-xl font-bold gold-text-gradient">
+              <AnimatedNumber value={yearly.totalInvestments} format={fmtMoney} />
+            </div>
+            <p className="text-[11px] text-zinc-400">Long-term compounding</p>
           </div>
-          <div
-            className={`num text-lg sm:text-xl 2xl:text-2xl font-bold tracking-tight ${
-              yearly.totalNet < 0
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-emerald-600 dark:text-emerald-400'
-            }`}
-          >
-            <AnimatedNumber value={yearly.totalNet} format={fmtMoney} />
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 num">
-            Unallocated surplus
-          </p>
         </div>
       </div>
 

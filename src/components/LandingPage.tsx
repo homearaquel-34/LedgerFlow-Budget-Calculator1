@@ -316,7 +316,7 @@ export function LandingPage({
       subtitle: 'Log expenses, savings & investments',
       stat: 'Actual vs. Plan',
       icon: CalendarDays,
-      accent: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 border-blue-200/70 dark:border-blue-800/60',
+      accent: 'text-amber-700 dark:text-[#F0D68A] bg-amber-500/10 dark:bg-[#E8CA7A]/12 border-amber-500/25 dark:border-[#E8CA7A]/30',
     },
     {
       tab: 'yearly',
@@ -324,7 +324,7 @@ export function LandingPage({
       subtitle: '12-month visual cash-flow rollup',
       stat: 'Jan – Dec Chart',
       icon: BarChart3,
-      accent: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/70 dark:border-emerald-800/60',
+      accent: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/12 border-emerald-500/25 dark:border-emerald-400/25',
     },
     {
       tab: 'planner',
@@ -332,7 +332,7 @@ export function LandingPage({
       subtitle: 'What-if sliders & 50/30/20 modes',
       stat: 'Live Simulator',
       icon: Calculator,
-      accent: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/60 border-violet-200/70 dark:border-violet-800/60',
+      accent: 'text-stone-700 dark:text-zinc-200 bg-stone-200/70 dark:bg-white/[0.08] border-stone-300/80 dark:border-white/15',
     },
   ];
 
@@ -477,10 +477,10 @@ export function LandingPage({
                   : [64, 42, 80, 58, 76];
             const barColor =
               idx === 0
-                ? 'bg-blue-500/70 dark:bg-blue-400/80'
+                ? 'bg-gradient-to-t from-[#C59535] to-[#F0D68A]'
                 : idx === 1
-                  ? 'bg-emerald-500/70 dark:bg-emerald-400/80'
-                  : 'bg-violet-500/70 dark:bg-violet-400/80';
+                  ? 'bg-emerald-500/75 dark:bg-emerald-400/75'
+                  : 'bg-stone-400/70 dark:bg-zinc-400/65';
 
             return (
               <button
